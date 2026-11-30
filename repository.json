@@ -223,7 +223,7 @@
             },
             "category": "content",
             "icon": "icon-pencil-alt",
-            "version": "1.1.0",
+            "version": "1.1.7",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -231,15 +231,7 @@
             },
             "github": "https://github.com/LaveroAdmin/ckeditor",
             "setup": {
-                "commands": [
-                    {
-                        "cmd": "php artisan admin:import ckeditor",
-                        "desc": {
-                            "en": "Publish CKEditor 5 JavaScript and CSS assets",
-                            "ru": "Публикация JS/CSS бандла редактора CKEditor 5"
-                        }
-                    }
-                ],
+                "commands": [],
                 "config": {
                     "file": "config/admin.php",
                     "code": "'ckeditor' => [\n    'enable' => true,\n],"
@@ -1693,7 +1685,7 @@
             },
             "category": "content",
             "icon": "icon-pencil-alt",
-            "version": "1.1.1",
+            "version": "1.1.7",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1701,15 +1693,7 @@
             },
             "github": "https://github.com/LaveroAdmin/ckeditor",
             "setup": {
-                "commands": [
-                    {
-                        "cmd": "php artisan admin:import ckeditor",
-                        "desc": {
-                            "en": "Publish CKEditor 5 JavaScript and CSS assets",
-                            "ru": "Публикация JS/CSS бандла редактора CKEditor 5"
-                        }
-                    }
-                ],
+                "commands": [],
                 "config": {
                     "file": "config/admin.php",
                     "code": "'ckeditor' => [\n    'enable' => true,\n],"
