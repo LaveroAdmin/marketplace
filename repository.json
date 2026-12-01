@@ -223,7 +223,7 @@
             },
             "category": "content",
             "icon": "icon-pencil-alt",
-            "version": "1.1.7",
+            "version": "1.1.8",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -231,7 +231,15 @@
             },
             "github": "https://github.com/LaveroAdmin/ckeditor",
             "setup": {
-                "commands": [],
+                "commands": [
+                    {
+                        "cmd": "php artisan vendor:publish --tag=lavero-admin-ckeditor --force",
+                        "desc": {
+                            "en": "Publish local CKEditor 5 JS, CSS, and translation assets to public/vendor",
+                            "ru": "Публикация локальных JS, CSS и переводов CKEditor 5 в public/vendor"
+                        }
+                    }
+                ],
                 "config": {
                     "file": "config/admin.php",
                     "code": "'ckeditor' => [\n    'enable' => true,\n],"
@@ -1685,7 +1693,7 @@
             },
             "category": "content",
             "icon": "icon-pencil-alt",
-            "version": "1.1.7",
+            "version": "1.1.8",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1693,7 +1701,15 @@
             },
             "github": "https://github.com/LaveroAdmin/ckeditor",
             "setup": {
-                "commands": [],
+                "commands": [
+                    {
+                        "cmd": "php artisan vendor:publish --tag=lavero-admin-ckeditor --force",
+                        "desc": {
+                            "en": "Publish local CKEditor 5 JS, CSS, and translation assets to public/vendor",
+                            "ru": "Публикация локальных JS, CSS и переводов CKEditor 5 в public/vendor"
+                        }
+                    }
+                ],
                 "config": {
                     "file": "config/admin.php",
                     "code": "'ckeditor' => [\n    'enable' => true,\n],"
