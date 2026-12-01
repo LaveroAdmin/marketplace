@@ -15,7 +15,7 @@
             },
             "category": "security",
             "icon": "icon-history",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -52,20 +52,20 @@
                 },
                 "requirements": {
                     "en": [
-                        "PHP >= 8.1"
+                        "PHP >= 8.1 (PHP >= 8.4 for Spatie Activitylog v5)"
                     ],
                     "ru": [
-                        "PHP >= 8.1"
+                        "PHP >= 8.1 (PHP >= 8.4 для Spatie Activitylog v5)"
                     ]
                 },
                 "notes": {
                     "en": [
-                        "Add the Spatie\\Activitylog\\Traits\\LogsActivity trait to Eloquent models you wish to track.",
-                        "Implement getActivitylogOptions(): LogOptions in your tracked models."
+                        "Spatie Activitylog v5: add Spatie\\Activitylog\\Models\\Concerns\\LogsActivity (or HasActivity) to models; v4 uses Spatie\\Activitylog\\Traits\\LogsActivity.",
+                        "Optionally implement getActivitylogOptions(): Spatie\\Activitylog\\Support\\LogOptions (in v4 required; in v5 optional unless customizing attribute logging)."
                     ],
                     "ru": [
-                        "Подключите trait Spatie\\Activitylog\\Traits\\LogsActivity в Eloquent модели, изменения которых вы хотите отслеживать.",
-                        "В моделях определите метод getActivitylogOptions(): LogOptions."
+                        "Spatie Activitylog v5: подключите Spatie\\Activitylog\\Models\\Concerns\\LogsActivity (или HasActivity) к моделям; в v4 используется Spatie\\Activitylog\\Traits\\LogsActivity.",
+                        "При необходимости определите getActivitylogOptions(): Spatie\\Activitylog\\Support\\LogOptions (в v4 обязательно, в v5 опционально для логирования атрибутов)."
                     ]
                 }
             },
@@ -1485,7 +1485,7 @@
             },
             "category": "security",
             "icon": "icon-history",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1522,20 +1522,20 @@
                 },
                 "requirements": {
                     "en": [
-                        "PHP >= 8.1"
+                        "PHP >= 8.1 (PHP >= 8.4 for Spatie Activitylog v5)"
                     ],
                     "ru": [
-                        "PHP >= 8.1"
+                        "PHP >= 8.1 (PHP >= 8.4 для Spatie Activitylog v5)"
                     ]
                 },
                 "notes": {
                     "en": [
-                        "Add the Spatie\\Activitylog\\Traits\\LogsActivity trait to Eloquent models you wish to track.",
-                        "Implement getActivitylogOptions(): LogOptions in your tracked models."
+                        "Spatie Activitylog v5: add Spatie\\Activitylog\\Models\\Concerns\\LogsActivity (or HasActivity) to models; v4 uses Spatie\\Activitylog\\Traits\\LogsActivity.",
+                        "Optionally implement getActivitylogOptions(): Spatie\\Activitylog\\Support\\LogOptions (in v4 required; in v5 optional unless customizing attribute logging)."
                     ],
                     "ru": [
-                        "Подключите trait Spatie\\Activitylog\\Traits\\LogsActivity в Eloquent модели, изменения которых вы хотите отслеживать.",
-                        "В моделях определите метод getActivitylogOptions(): LogOptions."
+                        "Spatie Activitylog v5: подключите Spatie\\Activitylog\\Models\\Concerns\\LogsActivity (или HasActivity) к моделям; в v4 используется Spatie\\Activitylog\\Traits\\LogsActivity.",
+                        "При необходимости определите getActivitylogOptions(): Spatie\\Activitylog\\Support\\LogOptions (в v4 обязательно, в v5 опционально для логирования атрибутов)."
                     ]
                 }
             },
