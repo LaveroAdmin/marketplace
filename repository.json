@@ -1146,7 +1146,7 @@
             },
             "category": "tools",
             "icon": "icon-search",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -2620,7 +2620,7 @@
             },
             "category": "tools",
             "icon": "icon-search",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
