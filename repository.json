@@ -1146,7 +1146,7 @@
             },
             "category": "tools",
             "icon": "icon-search",
-            "version": "1.1.1",
+            "version": "1.1.2",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1184,13 +1184,13 @@
                 },
                 "notes": {
                     "en": [
-                        "Attach \\LaveroAdmin\\Admin\\Seo\\Middleware\\SeoMiddleware to your web middleware group to enable redirects, 404 monitoring, and optional meta auto-injection (RedirectMiddleware remains supported as well).",
+                        "Redirects, 404 monitoring, and optional meta auto-injection are registered automatically via SeoServiceProvider (configurable with admin.extensions.seo.auto_middleware = false). You may also attach SeoMiddleware manually in bootstrap/app.php.",
                         "Place @seoMeta inside your layout <head> to render resolved meta tags, or enable auto-injection in SEO -> Meta Settings.",
                         "SEO settings, meta rules, redirects, and sitemap.xml are cached via Cache::rememberForever and automatically invalidated on updates."
                     ],
                     "ru": [
-                        "Подключите middleware \\LaveroAdmin\\Admin\\Seo\\Middleware\\SeoMiddleware в группу 'web' для обработки редиректов, мониторинга 404 и опциональной авто-вставки мета-тегов (RedirectMiddleware также сохраняет обратную совместимость).",
-                        "Добавьте директиву @seoMeta в секцию <head> вашего макета или включите авто-инъекцию в SEO -> Настройки мета-тегов.",
+                        "Редиректы, мониторинг 404 и опциональная авто-вставка мета-тегов подключаются автоматически через SeoServiceProvider (можно отключить через admin.extensions.seo.auto_middleware = false) или вручную через SeoMiddleware в bootstrap/app.php.",
+                        "Добавьте директивы @seoMeta в секцию <head> вашего макета или включите авто-инъекцию в SEO -> Настройки мета-тегов.",
                         "Настройки, мета-правила, редиректы и sitemap.xml кэшируются через Cache::rememberForever и автоматически сбрасываются при изменении."
                     ]
                 }
@@ -2622,7 +2622,7 @@
             },
             "category": "tools",
             "icon": "icon-search",
-            "version": "1.1.1",
+            "version": "1.1.2",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -2660,13 +2660,13 @@
                 },
                 "notes": {
                     "en": [
-                        "Attach \\LaveroAdmin\\Admin\\Seo\\Middleware\\SeoMiddleware to your web middleware group to enable redirects, 404 monitoring, and optional meta auto-injection (RedirectMiddleware remains supported as well).",
+                        "Redirects, 404 monitoring, and optional meta auto-injection are registered automatically via SeoServiceProvider (configurable with admin.extensions.seo.auto_middleware = false). You may also attach SeoMiddleware manually in bootstrap/app.php.",
                         "Place @seoMeta inside your layout <head> to render resolved meta tags, or enable auto-injection in SEO -> Meta Settings.",
                         "SEO settings, meta rules, redirects, and sitemap.xml are cached via Cache::rememberForever and automatically invalidated on updates."
                     ],
                     "ru": [
-                        "Подключите middleware \\LaveroAdmin\\Admin\\Seo\\Middleware\\SeoMiddleware в группу 'web' для обработки редиректов, мониторинга 404 и опциональной авто-вставки мета-тегов (RedirectMiddleware также сохраняет обратную совместимость).",
-                        "Добавьте директиву @seoMeta в секцию <head> вашего макета или включите авто-инъекцию в SEO -> Настройки мета-тегов.",
+                        "Редиректы, мониторинг 404 и опциональная авто-вставка мета-тегов подключаются автоматически через SeoServiceProvider (можно отключить через admin.extensions.seo.auto_middleware = false) или вручную через SeoMiddleware в bootstrap/app.php.",
+                        "Добавьте директивы @seoMeta в секцию <head> вашего макета или включите авто-инъекцию в SEO -> Настройки мета-тегов.",
                         "Настройки, мета-правила, редиректы и sitemap.xml кэшируются через Cache::rememberForever и автоматически сбрасываются при изменении."
                     ]
                 }
