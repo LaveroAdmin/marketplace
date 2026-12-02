@@ -1141,12 +1141,12 @@
                 "ru": "SEO и редиректы"
             },
             "description": {
-                "en": "Manage 301/302/410 redirects with hit tracking, robots.txt editor, and global SEO meta tags.",
-                "ru": "Управление 301/302/410 редиректами со счётчиком переходов, редактор robots.txt и глобальные SEO-теги."
+                "en": "Full SEO suite: global & per-URL meta tags (OG, Twitter, JSON-LD) with SERP preview, sitemap.xml builder, wildcard/regex redirects with CSV import/export, 404 monitor, and robots.txt analyzer.",
+                "ru": "Комплексный SEO-модуль: глобальные и по-URL мета-теги (OG, Twitter, JSON-LD) с превью сниппета, генератор sitemap.xml, редиректы (exact/wildcard/regex + CSV), монитор 404 и анализатор robots.txt."
             },
             "category": "tools",
             "icon": "icon-search",
-            "version": "1.0.1",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1158,8 +1158,8 @@
                     {
                         "cmd": "php artisan migrate",
                         "desc": {
-                            "en": "Create seo_redirects table",
-                            "ru": "Создание таблицы seo_redirects"
+                            "en": "Create and upgrade SEO tables (redirects, settings, meta, sitemap, 404 logs)",
+                            "ru": "Создание и обновление таблиц SEO (редиректы, настройки, мета-теги, sitemap, журнал 404)"
                         }
                     },
                     {
@@ -1172,7 +1172,7 @@
                 ],
                 "config": {
                     "file": "bootstrap/app.php",
-                    "code": "->withMiddleware(function (Middleware $middleware) {\n    $middleware->web(append: [\n        \\LaveroAdmin\\Admin\\Seo\\Middleware\\RedirectMiddleware::class,\n    ]);\n})"
+                    "code": "->withMiddleware(function (Middleware $middleware) {\n    $middleware->web(append: [\n        \\LaveroAdmin\\Admin\\Seo\\Middleware\\SeoMiddleware::class,\n    ]);\n})"
                 },
                 "requirements": {
                     "en": [
@@ -1184,12 +1184,14 @@
                 },
                 "notes": {
                     "en": [
-                        "Attach \\LaveroAdmin\\Admin\\Seo\\Middleware\\RedirectMiddleware to your web middleware group to handle active redirects automatically.",
-                        "Redirects are cached permanently via Cache::rememberForever and refreshed on save/delete."
+                        "Attach \\LaveroAdmin\\Admin\\Seo\\Middleware\\SeoMiddleware to your web middleware group to enable redirects, 404 monitoring, and optional meta auto-injection (RedirectMiddleware remains supported as well).",
+                        "Place @seoMeta inside your layout <head> to render resolved meta tags, or enable auto-injection in SEO -> Meta Settings.",
+                        "SEO settings, meta rules, redirects, and sitemap.xml are cached via Cache::rememberForever and automatically invalidated on updates."
                     ],
                     "ru": [
-                        "Подключите middleware \\LaveroAdmin\\Admin\\Seo\\Middleware\\RedirectMiddleware в группу 'web' для автоматической обработки редиректов.",
-                        "Редиректы кэшируются бессрочно через Cache::rememberForever и обновляются при изменении."
+                        "Подключите middleware \\LaveroAdmin\\Admin\\Seo\\Middleware\\SeoMiddleware в группу 'web' для обработки редиректов, мониторинга 404 и опциональной авто-вставки мета-тегов (RedirectMiddleware также сохраняет обратную совместимость).",
+                        "Добавьте директиву @seoMeta в секцию <head> вашего макета или включите авто-инъекцию в SEO -> Настройки мета-тегов.",
+                        "Настройки, мета-правила, редиректы и sitemap.xml кэшируются через Cache::rememberForever и автоматически сбрасываются при изменении."
                     ]
                 }
             },
@@ -2615,12 +2617,12 @@
                 "ru": "SEO и редиректы"
             },
             "description": {
-                "en": "Manage 301/302/410 redirects with hit tracking, robots.txt editor, and global SEO meta tags.",
-                "ru": "Управление 301/302/410 редиректами со счётчиком переходов, редактор robots.txt и глобальные SEO-теги."
+                "en": "Full SEO suite: global & per-URL meta tags (OG, Twitter, JSON-LD) with SERP preview, sitemap.xml builder, wildcard/regex redirects with CSV import/export, 404 monitor, and robots.txt analyzer.",
+                "ru": "Комплексный SEO-модуль: глобальные и по-URL мета-теги (OG, Twitter, JSON-LD) с превью сниппета, генератор sitemap.xml, редиректы (exact/wildcard/regex + CSV), монитор 404 и анализатор robots.txt."
             },
             "category": "tools",
             "icon": "icon-search",
-            "version": "1.0.1",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -2632,8 +2634,8 @@
                     {
                         "cmd": "php artisan migrate",
                         "desc": {
-                            "en": "Create seo_redirects table",
-                            "ru": "Создание таблицы seo_redirects"
+                            "en": "Create and upgrade SEO tables (redirects, settings, meta, sitemap, 404 logs)",
+                            "ru": "Создание и обновление таблиц SEO (редиректы, настройки, мета-теги, sitemap, журнал 404)"
                         }
                     },
                     {
@@ -2646,7 +2648,7 @@
                 ],
                 "config": {
                     "file": "bootstrap/app.php",
-                    "code": "->withMiddleware(function (Middleware $middleware) {\n    $middleware->web(append: [\n        \\LaveroAdmin\\Admin\\Seo\\Middleware\\RedirectMiddleware::class,\n    ]);\n})"
+                    "code": "->withMiddleware(function (Middleware $middleware) {\n    $middleware->web(append: [\n        \\LaveroAdmin\\Admin\\Seo\\Middleware\\SeoMiddleware::class,\n    ]);\n})"
                 },
                 "requirements": {
                     "en": [
@@ -2658,12 +2660,14 @@
                 },
                 "notes": {
                     "en": [
-                        "Attach \\LaveroAdmin\\Admin\\Seo\\Middleware\\RedirectMiddleware to your web middleware group to handle active redirects automatically.",
-                        "Redirects are cached permanently via Cache::rememberForever and refreshed on save/delete."
+                        "Attach \\LaveroAdmin\\Admin\\Seo\\Middleware\\SeoMiddleware to your web middleware group to enable redirects, 404 monitoring, and optional meta auto-injection (RedirectMiddleware remains supported as well).",
+                        "Place @seoMeta inside your layout <head> to render resolved meta tags, or enable auto-injection in SEO -> Meta Settings.",
+                        "SEO settings, meta rules, redirects, and sitemap.xml are cached via Cache::rememberForever and automatically invalidated on updates."
                     ],
                     "ru": [
-                        "Подключите middleware \\LaveroAdmin\\Admin\\Seo\\Middleware\\RedirectMiddleware в группу 'web' для автоматической обработки редиректов.",
-                        "Редиректы кэшируются бессрочно через Cache::rememberForever и обновляются при изменении."
+                        "Подключите middleware \\LaveroAdmin\\Admin\\Seo\\Middleware\\SeoMiddleware в группу 'web' для обработки редиректов, мониторинга 404 и опциональной авто-вставки мета-тегов (RedirectMiddleware также сохраняет обратную совместимость).",
+                        "Добавьте директиву @seoMeta в секцию <head> вашего макета или включите авто-инъекцию в SEO -> Настройки мета-тегов.",
+                        "Настройки, мета-правила, редиректы и sitemap.xml кэшируются через Cache::rememberForever и автоматически сбрасываются при изменении."
                     ]
                 }
             },
