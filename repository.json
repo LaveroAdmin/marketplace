@@ -794,12 +794,12 @@
                 "ru": "Конструктор меню сайта"
             },
             "description": {
-                "en": "Build and manage public site navigation menus (header, footer, sidebar) with drag-and-drop hierarchy and permanent caching.",
-                "ru": "Управление меню публичного сайта (шапка, подвал, сайдбар) с drag-and-drop иерархией и постоянным кэшированием."
+                "en": "Build and manage public site navigation menus (header, footer, sidebar) with per-menu drag-and-drop hierarchy and permanent caching.",
+                "ru": "Управление меню публичного сайта (шапка, подвал, сайдбар) с drag-and-drop иерархией в рамках каждого меню и постоянным кэшированием."
             },
             "category": "content",
             "icon": "icon-bars",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -837,10 +837,12 @@
                 },
                 "notes": {
                     "en": [
-                        "Use site_menu('header') in Blade templates to retrieve the nested menu tree (cached forever until updated)."
+                        "Use site_menu('header') in Blade templates to retrieve the nested menu tree (cached forever until updated).",
+                        "Open Site Menus -> Items on any menu row to manage and reorder items scoped to that specific menu."
                     ],
                     "ru": [
-                        "Используйте хелпер site_menu('header') в Blade-шаблонах для получения дерева меню (кэшируется до изменения)."
+                        "Используйте хелпер site_menu('header') в Blade-шаблонах для получения дерева меню (кэшируется до изменения).",
+                        "Перейдите в Меню сайта -> Пункты у нужного меню, чтобы управлять структурой и порядком пунктов именно этого меню."
                     ]
                 }
             },
@@ -2266,12 +2268,12 @@
                 "ru": "Конструктор меню сайта"
             },
             "description": {
-                "en": "Build and manage public site navigation menus (header, footer, sidebar) with drag-and-drop hierarchy and permanent caching.",
-                "ru": "Управление меню публичного сайта (шапка, подвал, сайдбар) с drag-and-drop иерархией и постоянным кэшированием."
+                "en": "Build and manage public site navigation menus (header, footer, sidebar) with per-menu drag-and-drop hierarchy and permanent caching.",
+                "ru": "Управление меню публичного сайта (шапка, подвал, сайдбар) с drag-and-drop иерархией в рамках каждого меню и постоянным кэшированием."
             },
             "category": "content",
             "icon": "icon-bars",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -2309,10 +2311,12 @@
                 },
                 "notes": {
                     "en": [
-                        "Use site_menu('header') in Blade templates to retrieve the nested menu tree (cached forever until updated)."
+                        "Use site_menu('header') in Blade templates to retrieve the nested menu tree (cached forever until updated).",
+                        "Open Site Menus -> Items on any menu row to manage and reorder items scoped to that specific menu."
                     ],
                     "ru": [
-                        "Используйте хелпер site_menu('header') в Blade-шаблонах для получения дерева меню (кэшируется до изменения)."
+                        "Используйте хелпер site_menu('header') в Blade-шаблонах для получения дерева меню (кэшируется до изменения).",
+                        "Перейдите в Меню сайта -> Пункты у нужного меню, чтобы управлять структурой и порядком пунктов именно этого меню."
                     ]
                 }
             },
