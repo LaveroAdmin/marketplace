@@ -158,12 +158,12 @@
                 "ru": "Кэш и оптимизация"
             },
             "description": {
-                "en": "Clear/warm Laravel caches, flush OPcache, and run storage:link from the admin panel without SSH.",
-                "ru": "Очистка и прогрев кэша Laravel, сброс OPcache и создание storage:link из админки без SSH."
+                "en": "Explore & edit cache keys (File/DB/Redis), inspect OPcache & compiled artifacts, prune expired entries, and run Artisan optimization without SSH.",
+                "ru": "Просмотр и редактирование ключей кэша (File/DB/Redis), диагностика OPcache и артефактов, удаление просроченного кэша и оптимизация без SSH."
             },
             "category": "system",
             "icon": "icon-bolt",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -194,10 +194,12 @@
                 },
                 "notes": {
                     "en": [
-                        "Runs Artisan::call() directly in PHP without proc_open/exec, ideal for shared hosting."
+                        "Runs Artisan::call() directly in PHP without proc_open/exec, ideal for shared hosting.",
+                        "Supports browsing File, Database, and Redis stores plus direct key inspect/put/forget on all Laravel cache drivers."
                     ],
                     "ru": [
-                        "Выполняет Artisan::call() напрямую в PHP без proc_open/exec — идеально для обычного хостинга."
+                        "Выполняет Artisan::call() напрямую в PHP без proc_open/exec — идеально для обычного хостинга.",
+                        "Поддерживает обзор File, Database и Redis хранилищ, а также прямое чтение/запись/удаление ключей для любых драйверов."
                     ]
                 }
             },
@@ -1628,12 +1630,12 @@
                 "ru": "Кэш и оптимизация"
             },
             "description": {
-                "en": "Clear/warm Laravel caches, flush OPcache, and run storage:link from the admin panel without SSH.",
-                "ru": "Очистка и прогрев кэша Laravel, сброс OPcache и создание storage:link из админки без SSH."
+                "en": "Explore & edit cache keys (File/DB/Redis), inspect OPcache & compiled artifacts, prune expired entries, and run Artisan optimization without SSH.",
+                "ru": "Просмотр и редактирование ключей кэша (File/DB/Redis), диагностика OPcache и артефактов, удаление просроченного кэша и оптимизация без SSH."
             },
             "category": "system",
             "icon": "icon-bolt",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1664,10 +1666,12 @@
                 },
                 "notes": {
                     "en": [
-                        "Runs Artisan::call() directly in PHP without proc_open/exec, ideal for shared hosting."
+                        "Runs Artisan::call() directly in PHP without proc_open/exec, ideal for shared hosting.",
+                        "Supports browsing File, Database, and Redis stores plus direct key inspect/put/forget on all Laravel cache drivers."
                     ],
                     "ru": [
-                        "Выполняет Artisan::call() напрямую в PHP без proc_open/exec — идеально для обычного хостинга."
+                        "Выполняет Artisan::call() напрямую в PHP без proc_open/exec — идеально для обычного хостинга.",
+                        "Поддерживает обзор File, Database и Redis хранилищ, а также прямое чтение/запись/удаление ключей для любых драйверов."
                     ]
                 }
             },
