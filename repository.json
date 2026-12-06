@@ -1409,7 +1409,7 @@
             },
             "category": "security",
             "icon": "icon-shield-alt",
-            "version": "1.0.2",
+            "version": "1.0.6",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -2885,7 +2885,7 @@
             },
             "category": "security",
             "icon": "icon-shield-alt",
-            "version": "1.0.2",
+            "version": "1.0.6",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
