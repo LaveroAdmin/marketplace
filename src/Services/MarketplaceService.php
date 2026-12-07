@@ -15,6 +15,8 @@ class MarketplaceService
 {
     protected CompatibilityChecker $compatibilityChecker;
 
+    protected ?bool $composerAvailable = null;
+
     public function __construct(?CompatibilityChecker $checker = null)
     {
         $this->compatibilityChecker = $checker ?: new CompatibilityChecker();
@@ -136,12 +138,26 @@ class MarketplaceService
                     $version = (string) $zipManifest['version'];
                 }
             } elseif (class_exists(InstalledVersions::class)) {
+                $installedPkg = null;
                 if (!empty($packageName) && InstalledVersions::isInstalled($packageName)) {
-                    $isInstalled = true;
-                    $version = InstalledVersions::getPrettyVersion($packageName) ?: $version;
+                    $installedPkg = $packageName;
                 } elseif (InstalledVersions::isInstalled("laveroadmin/{$key}")) {
+                    $installedPkg = "laveroadmin/{$key}";
+                }
+
+                if ($installedPkg !== null) {
                     $isInstalled = true;
-                    $version = InstalledVersions::getPrettyVersion("laveroadmin/{$key}") ?: $version;
+                    $pretty = (string) (InstalledVersions::getPrettyVersion($installedPkg) ?: '');
+                    if ($pretty !== '' && preg_match('/^v?\d+\.\d+/', $pretty)) {
+                        $version = $pretty;
+                    } else {
+                        $vendorManifest = $this->loadVendorManifest($installedPkg);
+                        if (!empty($vendorManifest['version'])) {
+                            $version = (string) $vendorManifest['version'];
+                        } elseif ($pretty !== '') {
+                            $version = $pretty;
+                        }
+                    }
                 }
             }
 
@@ -314,6 +330,18 @@ class MarketplaceService
         }
 
         return $value;
+    }
+
+    protected function loadVendorManifest(string $packageName): ?array
+    {
+        $path = base_path("vendor/{$packageName}/extension.json");
+        if (!file_exists($path)) {
+            return null;
+        }
+
+        $json = json_decode((string) @file_get_contents($path), true);
+
+        return is_array($json) ? $json : null;
     }
 
     /**
@@ -523,8 +551,10 @@ class MarketplaceService
             return ['status' => false, 'message' => 'Could not open ZIP archive.', 'output' => ''];
         }
 
-        $tmpExtract = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'lavero_ext_extract_' . uniqid();
-        @mkdir($tmpExtract, 0755, true);
+        $tmpExtract = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'lavero_ext_extract_' . md5(uniqid('', true));
+        if (!mkdir($tmpExtract, 0755, true) && !is_dir($tmpExtract)) {
+            throw new \RuntimeException(sprintf('Directory "%s" was not created', $tmpExtract));
+        }
 
         try {
             if (!$zip->extractTo($tmpExtract)) {
@@ -564,8 +594,8 @@ class MarketplaceService
             }
 
             $baseStorage = LocalExtensionLoader::storagePath();
-            if (!is_dir($baseStorage)) {
-                @mkdir($baseStorage, 0755, true);
+            if (!is_dir($baseStorage) && !mkdir($baseStorage, 0755, true) && !is_dir($baseStorage)) {
+                throw new \RuntimeException(sprintf('Directory "%s" was not created', $baseStorage));
             }
 
             $targetDir = LocalExtensionLoader::storagePath($key);
@@ -627,30 +657,36 @@ class MarketplaceService
 
     protected function canUseComposer(): bool
     {
+        if ($this->composerAvailable !== null) {
+            return $this->composerAvailable;
+        }
+
         if (!function_exists('proc_open')) {
-            return false;
+            return $this->composerAvailable = false;
         }
 
         $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
         if (in_array('proc_open', $disabled, true)) {
-            return false;
+            return $this->composerAvailable = false;
         }
 
         if (file_exists(base_path('composer.phar'))) {
-            return true;
+            return $this->composerAvailable = true;
         }
 
         try {
             $res = $this->executeCommand(['composer', '--version'], base_path());
-            return $res['exit_code'] === 0;
+            return $this->composerAvailable = ($res['exit_code'] === 0);
         } catch (\Throwable) {
-            return false;
+            return $this->composerAvailable = false;
         }
     }
 
     protected function copyDirectory(string $src, string $dst): void
     {
-        @mkdir($dst, 0755, true);
+        if (!mkdir($dst, 0755, true) && !is_dir($dst)) {
+            throw new \RuntimeException(sprintf('Directory "%s" was not created', $dst));
+        }
         $items = scandir($src) ?: [];
         foreach ($items as $item) {
             if ($item === '.' || $item === '..') {

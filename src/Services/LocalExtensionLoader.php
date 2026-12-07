@@ -29,7 +29,7 @@ class LocalExtensionLoader
             return null;
         }
 
-        $data = json_decode((string) @file_get_contents($file), true);
+        $data = json_decode((string)@file_get_contents($file), true);
 
         return is_array($data) ? $data : null;
     }
@@ -59,46 +59,48 @@ class LocalExtensionLoader
             return;
         }
 
-        $composer = json_decode((string) @file_get_contents($composerFile), true);
+        $composer = json_decode((string)@file_get_contents($composerFile), true);
         if (!is_array($composer)) {
             return;
         }
 
         static::$registeredDirs[$realDir] = true;
 
-        $psr4 = (array) ($composer['autoload']['psr-4'] ?? []);
+        $psr4 = (array)($composer['autoload']['psr-4'] ?? []);
         if (!empty($psr4)) {
             spl_autoload_register(static function (string $class) use ($psr4, $realDir): void {
-                foreach ($psr4 as $prefix => $relativePath) {
+                foreach ($psr4 as $prefix => $relativePaths) {
                     if (!str_starts_with($class, $prefix)) {
                         continue;
                     }
 
                     $relativeClass = substr($class, strlen($prefix));
-                    $subPath = trim((string) $relativePath, '/\\');
-                    $file = $realDir
-                        . ($subPath !== '' ? DIRECTORY_SEPARATOR . $subPath : '')
-                        . DIRECTORY_SEPARATOR
-                        . str_replace('\\', DIRECTORY_SEPARATOR, $relativeClass)
-                        . '.php';
+                    foreach ((array) $relativePaths as $relativePath) {
+                        $subPath = trim((string) $relativePath, '/\\');
+                        $file = $realDir
+                            . ($subPath !== '' ? DIRECTORY_SEPARATOR . $subPath : '')
+                            . DIRECTORY_SEPARATOR
+                            . str_replace('\\', DIRECTORY_SEPARATOR, $relativeClass)
+                            . '.php';
 
-                    if (file_exists($file)) {
-                        require_once $file;
-                        return;
+                        if (file_exists($file)) {
+                            require_once $file;
+                            return;
+                        }
                     }
                 }
             });
         }
 
-        $files = (array) ($composer['autoload']['files'] ?? []);
+        $files = (array)($composer['autoload']['files'] ?? []);
         foreach ($files as $relFile) {
-            $full = $realDir . DIRECTORY_SEPARATOR . ltrim((string) $relFile, '/\\');
+            $full = $realDir . DIRECTORY_SEPARATOR . ltrim((string)$relFile, '/\\');
             if (file_exists($full)) {
                 require_once $full;
             }
         }
 
-        $providers = (array) ($composer['extra']['laravel']['providers'] ?? []);
+        $providers = (array)($composer['extra']['laravel']['providers'] ?? []);
         foreach ($providers as $provider) {
             if (is_string($provider) && class_exists($provider)) {
                 $app->register($provider);
