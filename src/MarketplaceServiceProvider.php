@@ -11,7 +11,8 @@ class MarketplaceServiceProvider extends ServiceProvider
     {
         try {
             LocalExtensionLoader::registerAll($this->app);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            report($e);
         }
     }
 

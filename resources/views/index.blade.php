@@ -78,6 +78,12 @@
     </div>
 </div>
 
+@if(!empty($installTargetFallback))
+    <div class="alert alert-warning py-2 px-3 small mb-4">
+        <i class="icon-exclamation-triangle me-1"></i>{{ trans('lavero-admin-marketplace::marketplace.storage_fallback') }}
+    </div>
+@endif
+
 <!-- Filter Toolbar -->
 <div class="card mb-4">
     <div class="card-body py-2 px-3 d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2">
@@ -95,6 +101,14 @@
             <li class="nav-item">
                 <button type="button" class="nav-link py-1 px-3 filter-btn text-nowrap" data-filter="not_installed">
                     {{ trans('lavero-admin-marketplace::marketplace.not_installed') }}
+                </button>
+            </li>
+            <li class="nav-item">
+                <button type="button" class="nav-link py-1 px-3 filter-btn text-nowrap" data-filter="updates">
+                    {{ trans('lavero-admin-marketplace::marketplace.updates') }}
+                    @if(($stats['updates'] ?? 0) > 0)
+                        <span class="badge bg-warning text-dark ms-1">{{ $stats['updates'] }}</span>
+                    @endif
                 </button>
             </li>
             <li class="nav-item">
@@ -142,10 +156,12 @@
     @foreach($extensions as $key => $ext)
     <div class="col-md-6 col-xl-4 ext-card-col"
          data-installed="{{ $ext['installed'] ? 'true' : 'false' }}"
+         data-update="{{ !empty($ext['has_update']) ? 'true' : 'false' }}"
          data-category="{{ $ext['category'] }}"
-         data-name="{{ strtolower($ext['name']) }}"
-         data-title="{{ strtolower($ext['title']) }}"
-         data-desc="{{ strtolower($ext['description']) }}">
+         data-key="{{ strtolower((string) $key) }}"
+         data-name="{{ strtolower((string) ($ext['name'] ?? '')) }}"
+         data-title="{{ strtolower((string) ($ext['title'] ?? '')) }}"
+         data-desc="{{ strtolower((string) ($ext['description'] ?? '')) }}">
         <div class="card market-card h-100">
             <div class="card-body d-flex flex-column">
                 <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
@@ -175,7 +191,7 @@
                             </span>
                         @else
                             <span class="badge bg-light text-secondary border py-1 px-2">
-                                {{ ucfirst($ext['category']) }}
+                                {{ ucfirst((string) ($ext['category'] ?? '')) }}
                             </span>
                         @endif
 
@@ -189,6 +205,12 @@
                                     <i class="icon-exclamation-triangle me-1"></i>{{ trans('lavero-admin-marketplace::marketplace.incompatible') }}
                                 </span>
                             @endif
+                        @endif
+
+                        @if(!empty($ext['install_location_label']))
+                            <span class="badge bg-light text-muted border py-1 px-2 text-truncate" style="font-size: 11px; max-width: 180px;" title="{{ $ext['install_location_label'] }}">
+                                <i class="icon-folder me-1 opacity-50"></i>{{ $ext['install_location_label'] }}
+                            </span>
                         @endif
 
                         @if(!empty($ext['repository_name']))
@@ -205,9 +227,11 @@
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-top pt-3 mt-auto">
                     <div class="d-flex align-items-center gap-1">
-                        <a href="{{ $ext['github'] }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="{{ trans('lavero-admin-marketplace::marketplace.github') }}">
-                            <i class="icon-external-link-alt"></i>
-                        </a>
+                        @if(!empty($ext['github']))
+                            <a href="{{ $ext['github'] }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" title="{{ trans('lavero-admin-marketplace::marketplace.github') }}">
+                                <i class="icon-external-link-alt"></i>
+                            </a>
+                        @endif
                         <button type="button" class="btn btn-sm btn-outline-secondary btn-instructions" data-key="{{ $key }}" title="{{ trans('lavero-admin-marketplace::marketplace.instructions') }}">
                             <i class="icon-info-circle me-1"></i> {{ trans('lavero-admin-marketplace::marketplace.instructions_btn') }}
                         </button>
@@ -246,6 +270,11 @@
     @endforeach
 </div>
 
+<div id="marketplace-empty" class="text-center text-muted py-5 d-none">
+    <i class="icon-search d-block mb-2" style="font-size: 28px;"></i>
+    {{ trans('lavero-admin-marketplace::marketplace.no_results') }}
+</div>
+
 <!-- Modal: Upload ZIP Extension -->
 <div class="modal fade" id="modal-upload-zip" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
@@ -259,7 +288,8 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ trans('admin.close') }}"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="small text-muted mb-3">{{ trans('lavero-admin-marketplace::marketplace.upload_zip_desc') }}</p>
+                    <p class="small text-muted mb-2">{{ trans('lavero-admin-marketplace::marketplace.upload_zip_desc') }}</p>
+                    <p class="small mb-3"><code>{{ $installTargetLabel }}</code></p>
                     <input type="file" name="archive" id="zip-archive-input" class="form-control" accept=".zip" required>
                 </div>
                 <div class="modal-footer">
@@ -445,6 +475,35 @@
     const runUrl = '{{ route("marketplace-run") }}';
     const extensionsRegistry = @json($extensions);
 
+    function esc(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function (ch) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+        });
+    }
+
+    function safeIcon(icon) {
+        return /^[a-zA-Z0-9_-]+(?:\s+[a-zA-Z0-9_-]+)*$/.test(icon || '') ? icon : 'icon-puzzle-piece';
+    }
+
+    function actionMessage(action, item, title) {
+        const local = item && item.install_driver === 'zip';
+        const path = (item && item.install_target_label) || @json($installTargetLabel);
+        const templates = {
+            install: local
+                ? @json(trans('lavero-admin-marketplace::marketplace.confirm_install_local'))
+                : @json(trans('lavero-admin-marketplace::marketplace.confirm_install')),
+            update: local
+                ? @json(trans('lavero-admin-marketplace::marketplace.confirm_update_local'))
+                : @json(trans('lavero-admin-marketplace::marketplace.confirm_update')),
+            remove: local
+                ? @json(trans('lavero-admin-marketplace::marketplace.confirm_remove_local'))
+                : @json(trans('lavero-admin-marketplace::marketplace.confirm_remove')),
+            import: @json(trans('lavero-admin-marketplace::marketplace.confirm_reimport'))
+        };
+
+        return String(templates[action] || '').replaceAll(':name', title).replaceAll(':path', path);
+    }
+
     // Filter pills
     let currentFilter = 'all';
     document.querySelectorAll('.filter-btn').forEach(btn => {
@@ -471,6 +530,8 @@
                 matchesCategory = (col.dataset.installed === 'true');
             } else if (currentFilter === 'not_installed') {
                 matchesCategory = (col.dataset.installed === 'false');
+            } else if (currentFilter === 'updates') {
+                matchesCategory = (col.dataset.update === 'true');
             } else if (currentFilter !== 'all') {
                 matchesCategory = (col.dataset.category === currentFilter);
             }
@@ -480,11 +541,18 @@
                 const name = col.dataset.name || '';
                 const title = col.dataset.title || '';
                 const desc = col.dataset.desc || '';
-                matchesSearch = name.includes(query) || title.includes(query) || desc.includes(query);
+                const key = col.dataset.key || '';
+                matchesSearch = name.includes(query) || title.includes(query) || desc.includes(query) || key.includes(query);
             }
 
             col.style.display = (matchesCategory && matchesSearch) ? '' : 'none';
         });
+
+        const empty = document.getElementById('marketplace-empty');
+        if (empty) {
+            const visible = document.querySelector('.ext-card-col:not([style*="display: none"])');
+            empty.classList.toggle('d-none', !!visible);
+        }
     }
 
     // Modal terminal helper
@@ -498,6 +566,30 @@
 
     let lastInstalledKey = null;
     let pendingInstructionsKey = null;
+
+    function finishTerminal() {
+        if (!modalTerminalEl) {
+            admin.ajax.reload();
+            return;
+        }
+
+        modalTerminalEl.addEventListener('hidden.bs.modal', function onHide() {
+            modalTerminalEl.removeEventListener('hidden.bs.modal', onHide);
+            const keyToOpen = pendingInstructionsKey;
+            pendingInstructionsKey = null;
+            if (keyToOpen && extensionsRegistry[keyToOpen]) {
+                if (modalInstEl) {
+                    modalInstEl.addEventListener('hidden.bs.modal', function onInstHide() {
+                        modalInstEl.removeEventListener('hidden.bs.modal', onInstHide);
+                        admin.ajax.reload();
+                    });
+                }
+                showInstructions(keyToOpen);
+            } else {
+                admin.ajax.reload();
+            }
+        });
+    }
 
     function executeAction(action, key) {
         if (!modalTerminal) return;
@@ -519,22 +611,7 @@
                     if (action === 'install' && terminalBanner) {
                         terminalBanner.style.display = 'flex';
                     }
-                    modalTerminalEl.addEventListener('hidden.bs.modal', function onHide() {
-                        modalTerminalEl.removeEventListener('hidden.bs.modal', onHide);
-                        if (pendingInstructionsKey) {
-                            const keyToOpen = pendingInstructionsKey;
-                            pendingInstructionsKey = null;
-                            if (modalInstEl) {
-                                modalInstEl.addEventListener('hidden.bs.modal', function onInstHide() {
-                                    modalInstEl.removeEventListener('hidden.bs.modal', onInstHide);
-                                    admin.ajax.reload();
-                                });
-                            }
-                            showInstructions(keyToOpen);
-                        } else {
-                            admin.ajax.reload();
-                        }
-                    });
+                    finishTerminal();
                 } else {
                     admin.toastr.error(res.data.message);
                 }
@@ -605,22 +682,22 @@
 
             let isHtml = false;
             let icon = 'question';
-            let msg = '{{ trans("lavero-admin-marketplace::marketplace.confirm_install") }}'.replace(':name', title);
+            let msg = actionMessage('install', item, title);
 
             if (compat && !compat.compatible && compat.reasons && compat.reasons.length > 0) {
                 isHtml = true;
                 icon = 'warning';
-                const reasonsList = compat.reasons.map(r => `<li>${r}</li>`).join('');
+                const reasonsList = compat.reasons.map(r => `<li>${esc(r)}</li>`).join('');
                 msg = `
                     <div class="text-start">
-                        <p class="mb-2">{{ trans("lavero-admin-marketplace::marketplace.confirm_install") }}</p>
+                        <p class="mb-2">${esc(actionMessage('install', item, title))}</p>
                         <div class="alert alert-warning small mb-2 py-2 px-3">
                             <strong><i class="icon-exclamation-triangle me-1"></i>{{ trans("lavero-admin-marketplace::marketplace.incompatible_warning") }}</strong>
                             <ul class="mb-1 mt-1 ps-3">${reasonsList}</ul>
                         </div>
                         <p class="mb-0 small text-muted">{{ trans("lavero-admin-marketplace::marketplace.incompatible_confirm") }}</p>
                     </div>
-                `.replace(':name', '<b>' + title + '</b>');
+                `;
             }
 
             askConfirmation('{{ trans("lavero-admin-marketplace::marketplace.confirm_title") }}', msg, function () {
@@ -634,7 +711,7 @@
         btn.addEventListener('click', function () {
             const key = this.dataset.key;
             const title = this.dataset.title || key;
-            const msg = '{{ trans("lavero-admin-marketplace::marketplace.confirm_update") }}'.replace(':name', title);
+            const msg = actionMessage('update', extensionsRegistry[key], title);
             askConfirmation('{{ trans("lavero-admin-marketplace::marketplace.confirm_title") }}', msg, function () {
                 executeAction('update', key);
             });
@@ -646,7 +723,7 @@
         btn.addEventListener('click', function () {
             const key = this.dataset.key;
             const title = this.dataset.title || key;
-            const msg = '{{ trans("lavero-admin-marketplace::marketplace.confirm_reimport") }}'.replace(':name', title);
+            const msg = actionMessage('import', extensionsRegistry[key], title);
             askConfirmation('{{ trans("lavero-admin-marketplace::marketplace.confirm_title") }}', msg, function () {
                 executeAction('import', key);
             });
@@ -658,7 +735,7 @@
         btn.addEventListener('click', function () {
             const key = this.dataset.key;
             const title = this.dataset.title || key;
-            const msg = '{{ trans("lavero-admin-marketplace::marketplace.confirm_remove") }}'.replace(':name', title);
+            const msg = actionMessage('remove', extensionsRegistry[key], title);
             askConfirmation('{{ trans("lavero-admin-marketplace::marketplace.confirm_title") }}', msg, function () {
                 executeAction('remove', key);
             });
@@ -688,7 +765,7 @@
         if (!item || !modalInst) return;
 
         const setup = item.setup || item.instructions || {};
-        instModalTitle.innerHTML = `<i class="${item.icon} me-2 text-primary"></i>${item.title}: {{ trans('lavero-admin-marketplace::marketplace.instructions') }}`;
+        instModalTitle.innerHTML = `<i class="${safeIcon(item.icon)} me-2 text-primary"></i>${esc(item.title)}: {{ trans('lavero-admin-marketplace::marketplace.instructions') }}`;
 
         // 1. Author info
         const author = item.author || {};
@@ -721,13 +798,13 @@
         if (compat && compat.checks && compat.checks.length > 0) {
             instSecCompat.style.display = 'block';
             instCompatBadge.className = 'badge py-1 px-2 ' + (compat.compatible ? 'bg-success bg-opacity-10 text-success border border-success' : 'bg-danger bg-opacity-10 text-danger border border-danger');
-            instCompatBadge.innerHTML = (compat.compatible ? '<i class="icon-check me-1"></i>' : '<i class="icon-exclamation-triangle me-1"></i>') + (compat.summary || '');
+            instCompatBadge.innerHTML = (compat.compatible ? '<i class="icon-check me-1"></i>' : '<i class="icon-exclamation-triangle me-1"></i>') + esc(compat.summary || '');
 
             instCompatBody.innerHTML = compat.checks.map(c => `
                 <tr>
-                    <td class="fw-semibold">${c.title}</td>
-                    <td class="font-monospace">${c.required}</td>
-                    <td class="font-monospace">${c.current}</td>
+                    <td class="fw-semibold">${esc(c.title)}</td>
+                    <td class="font-monospace">${esc(c.required)}</td>
+                    <td class="font-monospace">${esc(c.current)}</td>
                     <td class="text-end pe-2">
                         ${c.passed
                             ? '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25"><i class="icon-check me-1"></i>{{ trans("lavero-admin-marketplace::marketplace.status_passed") }}</span>'
@@ -746,7 +823,7 @@
             reqs.forEach(r => {
                 const li = document.createElement('li');
                 li.className = 'list-group-item py-1 px-3 d-flex align-items-center';
-                li.innerHTML = `<i class="icon-check text-success me-2"></i><span>${r}</span>`;
+                li.innerHTML = `<i class="icon-check text-success me-2"></i><span>${esc(r)}</span>`;
                 instListRequirements.appendChild(li);
             });
             instSecRequirements.style.display = 'block';
@@ -787,23 +864,22 @@
                 const wrap = document.createElement('div');
                 wrap.className = 'cmd-item-box';
                 wrap.innerHTML = `
-                    ${(descStr || isAutoDone) ? `<div class="small fw-semibold text-secondary mb-1 d-flex align-items-center">${descStr}${autoBadge}</div>` : ''}
+                    ${(descStr || isAutoDone) ? `<div class="small fw-semibold text-secondary mb-1 d-flex align-items-center">${esc(descStr)}${autoBadge}</div>` : ''}
                     <div class="position-relative">
-                        <pre class="console-terminal mb-0 py-2" id="cmd-pre-${idx}">${cmdStr}</pre>
-                        <button type="button" class="btn btn-sm btn-outline-light position-absolute top-0 end-0 m-1 py-0 px-2 btn-copy-inline" data-text="${cmdStr}">
+                        <pre class="console-terminal mb-0 py-2" id="cmd-pre-${idx}">${esc(cmdStr)}</pre>
+                        <button type="button" class="btn btn-sm btn-outline-light position-absolute top-0 end-0 m-1 py-0 px-2 btn-copy-inline">
                             <i class="icon-copy me-1"></i> {{ trans('lavero-admin-marketplace::marketplace.copy') }}
                         </button>
                     </div>
                 `;
+                const copyBtn = wrap.querySelector('.btn-copy-inline');
+                if (copyBtn) {
+                    copyBtn.addEventListener('click', function () {
+                        navigator.clipboard.writeText(cmdStr);
+                        admin.toastr.success('{{ trans("lavero-admin-marketplace::marketplace.copied") }}');
+                    });
+                }
                 instCommandsContainer.appendChild(wrap);
-            });
-
-            // Bind inline copy buttons
-            instCommandsContainer.querySelectorAll('.btn-copy-inline').forEach(b => {
-                b.addEventListener('click', function () {
-                    navigator.clipboard.writeText(this.dataset.text);
-                    admin.toastr.success('{{ trans("lavero-admin-marketplace::marketplace.copied") }}');
-                });
             });
 
             instSecCommands.style.display = 'block';
@@ -828,7 +904,7 @@
         const rawNotes = setup.notes || [];
         if (rawNotes) {
             if (Array.isArray(rawNotes) && rawNotes.length > 0) {
-                instTextNotes.innerHTML = rawNotes.map(n => `<div class="mb-1">• ${n}</div>`).join('');
+                instTextNotes.innerHTML = rawNotes.map(n => `<div class="mb-1">• ${esc(n)}</div>`).join('');
                 instSecNotes.style.display = 'block';
             } else if (typeof rawNotes === 'string' && rawNotes.trim().length > 0) {
                 instTextNotes.textContent = rawNotes;
@@ -913,13 +989,13 @@
             const formData = new FormData();
             formData.append('archive', fileInput.files[0]);
 
-            const modalTermEl = document.getElementById('modal-terminal');
-            const modalTerm = modalTermEl ? bootstrap.Modal.getOrCreateInstance(modalTermEl) : null;
-            const termOutput = document.getElementById('terminal-output');
-            const termStatus = document.getElementById('terminal-status');
-            if (termOutput) termOutput.textContent = '{{ trans("lavero-admin-marketplace::marketplace.waiting_output") }}';
-            if (termStatus) termStatus.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>{{ trans("lavero-admin-marketplace::marketplace.executing_command") }}';
-            if (modalTerm) modalTerm.show();
+            lastInstalledKey = null;
+            pendingInstructionsKey = null;
+            if (terminalBox) terminalBox.textContent = '{{ trans("lavero-admin-marketplace::marketplace.waiting_output") }}';
+            if (terminalSpinner) terminalSpinner.style.display = 'flex';
+            if (terminalStatus) terminalStatus.textContent = '{{ trans("lavero-admin-marketplace::marketplace.executing_command") }}';
+            if (terminalBanner) terminalBanner.style.display = 'none';
+            if (modalTerminal) modalTerminal.show();
 
             fetch('{{ route("marketplace-upload") }}', {
                 method: 'POST',
@@ -931,21 +1007,29 @@
             })
             .then(r => r.json())
             .then(data => {
-                if (termOutput) termOutput.textContent = data.output || data.message || '';
+                if (terminalSpinner) terminalSpinner.style.display = 'none';
+                if (terminalBox) terminalBox.textContent = data.output || data.message || '';
                 if (data.status) {
-                    if (termStatus) termStatus.innerHTML = '<span class="badge bg-success"><i class="icon-check me-1"></i>' + (data.message || 'OK') + '</span>';
+                    if (terminalStatus) terminalStatus.textContent = data.message || 'OK';
                     admin.toastr.success(data.message || 'OK');
-                    setTimeout(() => location.reload(), 1200);
+                    if (data.key) {
+                        lastInstalledKey = data.key;
+                        if (terminalBanner) terminalBanner.style.display = 'flex';
+                    }
+                    finishTerminal();
                 } else {
-                    if (termStatus) termStatus.innerHTML = '<span class="badge bg-danger"><i class="icon-times me-1"></i>' + (data.message || 'Error') + '</span>';
+                    if (terminalStatus) terminalStatus.textContent = data.message || 'Error';
                     admin.toastr.error(data.message || 'Error');
                 }
             })
             .catch(err => {
-                if (termStatus) termStatus.innerHTML = '<span class="badge bg-danger">Error</span>';
-                if (termOutput) termOutput.textContent = String(err);
+                if (terminalSpinner) terminalSpinner.style.display = 'none';
+                if (terminalStatus) terminalStatus.textContent = 'Error';
+                if (terminalBox) terminalBox.textContent = String(err);
             });
         });
     }
+
+    applyFilters();
 })();
 </script>

@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use LaveroAdmin\Admin\Layout\Content;
+use LaveroAdmin\Admin\Marketplace\Services\LocalExtensionLoader;
 use LaveroAdmin\Admin\Marketplace\Services\MarketplaceService;
 
 class MarketplaceController extends Controller
@@ -16,9 +17,11 @@ class MarketplaceController extends Controller
 
         $stats = [
             'total' => count($extensions),
-            'installed' => count(array_filter($extensions, fn($e) => $e['installed'])),
-            'not_installed' => count(array_filter($extensions, fn($e) => !$e['installed'])),
+            'installed' => count(array_filter($extensions, fn ($e) => $e['installed'])),
+            'not_installed' => count(array_filter($extensions, fn ($e) => !$e['installed'])),
+            'updates' => count(array_filter($extensions, fn ($e) => !empty($e['has_update']))),
         ];
+        $target = LocalExtensionLoader::describePreferredTarget();
 
         return $content
             ->title(trans('lavero-admin-marketplace::marketplace.title'))
@@ -26,6 +29,8 @@ class MarketplaceController extends Controller
             ->body(view('lavero-admin-marketplace::index', [
                 'extensions' => $extensions,
                 'stats' => $stats,
+                'installTargetLabel' => $target['label'],
+                'installTargetFallback' => $target['fallback'],
             ]));
     }
 
@@ -34,7 +39,7 @@ class MarketplaceController extends Controller
         $action = (string) $request->input('action');
         $key = (string) $request->input('key');
 
-        if (!in_array($action, ['install', 'update', 'import', 'remove'], true) || empty($key)) {
+        if (!in_array($action, ['install', 'update', 'import', 'remove'], true) || !preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $key)) {
             return response()->json([
                 'status' => false,
                 'message' => 'Invalid action or extension key',
@@ -69,10 +74,13 @@ class MarketplaceController extends Controller
         }
 
         $file = $request->file('archive');
-        if (strtolower((string) $file->getClientOriginalExtension()) !== 'zip') {
+        $tooLarge = (int) $file->getSize() > 80 * 1024 * 1024;
+        if ($tooLarge || strtolower((string) $file->getClientOriginalExtension()) !== 'zip') {
             return response()->json([
                 'status'  => false,
-                'message' => trans('lavero-admin-marketplace::marketplace.upload_invalid_file'),
+                'message' => trans($tooLarge
+                    ? 'lavero-admin-marketplace::marketplace.archive_too_large'
+                    : 'lavero-admin-marketplace::marketplace.upload_invalid_file'),
                 'output'  => '',
             ], 422);
         }

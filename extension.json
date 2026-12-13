@@ -10,7 +10,7 @@
     },
     "category": "system",
     "icon": "icon-store",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "author": {
         "name": "Aleksandr Kireev",
         "email": "hello@bespredel.name",
@@ -44,11 +44,11 @@
         "notes": {
             "en": [
                 "Supports both Composer CLI (on VPS/local) and pure-PHP ZIP archive installation/updates (on shared hosting without proc_open/exec).",
-                "Extensions installed via ZIP are stored in storage/app/lavero-extensions and loaded automatically on boot; you can also upload .zip archives directly from the Marketplace UI."
+                "ZIP installs are written to app/Admin/Extensions when that directory is writable, otherwise to storage/app/lavero-extensions. Both locations are loaded on boot. You can also upload .zip archives from the Marketplace UI."
             ],
             "ru": [
                 "Поддерживает как установку/обновление через Composer CLI (на VPS и локально), так и через ZIP-архивы на чистом PHP (для обычного хостинга без proc_open/exec).",
-                "Расширения, установленные через ZIP, сохраняются в storage/app/lavero-extensions и подключаются автоматически; также поддерживается ручная загрузка .zip архивов из интерфейса маркетплейса."
+                "ZIP-установка пишет файлы в app/Admin/Extensions, если каталог доступен для записи, иначе в storage/app/lavero-extensions. Оба каталога подключаются при старте. Архив .zip можно загрузить из интерфейса маркетплейса."
             ]
         }
     },

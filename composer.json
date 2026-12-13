@@ -15,6 +15,9 @@
         "php": ">=8.1",
         "laveroadmin/laveroadmin": "^1.0"
     },
+    "suggest": {
+        "ext-zip": "Required to install and update extensions from ZIP archives without Composer"
+    },
     "autoload": {
         "psr-4": {
             "LaveroAdmin\\Admin\\Marketplace\\": "src/"

@@ -42,12 +42,16 @@ class MarketplaceService
                     'url'       => 'https://raw.githubusercontent.com/LaveroAdmin/marketplace/master/repository.json',
                     'cache_ttl' => 3600,
                 ],
-                'local' => [
+            ];
+
+            $local = base_path('../../packages/lavero-admin/extensions');
+            if (is_dir($local)) {
+                $repos['local'] = [
                     'name' => 'Local Development',
                     'type' => 'local',
-                    'path' => base_path('../../packages/lavero-admin/extensions'),
-                ],
-            ];
+                    'path' => $local,
+                ];
+            }
         }
 
         return $repos;
@@ -83,10 +87,15 @@ class MarketplaceService
         foreach ($repos as $repoKey => $repoConfig) {
             $packages = $this->fetchRepositoryPackages($repoKey, $repoConfig, $forceRefresh);
             foreach ($packages as $pkg) {
-                $key = $pkg['key'] ?? Str::afterLast(Str::afterLast($pkg['name'] ?? '', '/'), 'lavero-admin-');
-                if (empty($key)) {
+                if (!is_array($pkg)) {
                     continue;
                 }
+
+                $key = $this->extensionKey($pkg);
+                if ($key === null) {
+                    continue;
+                }
+                $pkg['key'] = $key;
 
                 // If already seen, later repositories (e.g. local) can override or enrich earlier ones
                 if (isset($aggregated[$key])) {
@@ -103,7 +112,15 @@ class MarketplaceService
         if (empty($aggregated)) {
             $bundled = $this->loadBundledRepository();
             foreach ($bundled as $pkg) {
-                $key = $pkg['key'] ?? Str::afterLast(Str::afterLast($pkg['name'] ?? '', '/'), 'lavero-admin-');
+                if (!is_array($pkg)) {
+                    continue;
+                }
+
+                $key = $this->extensionKey($pkg);
+                if ($key === null) {
+                    continue;
+                }
+                $pkg['key'] = $key;
                 $pkg['repository'] = 'bundled';
                 $pkg['repository_name'] = 'Bundled Offline Repository';
                 $aggregated[$key] = $pkg;
@@ -112,6 +129,7 @@ class MarketplaceService
 
         $items = [];
         $locale = app()->getLocale();
+        $preferredTarget = LocalExtensionLoader::describePreferredTarget();
 
         foreach ($aggregated as $key => $meta) {
             $packageName = $meta['name'] ?? '';
@@ -130,9 +148,14 @@ class MarketplaceService
             $isInstalled = false;
             $version = $meta['version'] ?? $remoteVersion;
             $installedViaZip = LocalExtensionLoader::isLocallyInstalled($key);
+            $installLocation = null;
 
             if ($installedViaZip) {
                 $isInstalled = true;
+                $installedDir = LocalExtensionLoader::installedDirectory($key);
+                if (is_string($installedDir)) {
+                    $installLocation = LocalExtensionLoader::locationForDirectory($installedDir);
+                }
                 $zipManifest = LocalExtensionLoader::getManifest($key);
                 if (!empty($zipManifest['version'])) {
                     $version = (string) $zipManifest['version'];
@@ -176,15 +199,33 @@ class MarketplaceService
             // 5. Compatibility check
             $compatCheck = $this->compatibilityChecker->check($meta['compatibility'] ?? [], $locale);
 
+            $meta['title'] = is_scalar($meta['title'] ?? null) ? (string) $meta['title'] : $key;
+            $meta['description'] = is_scalar($meta['description'] ?? null) ? (string) $meta['description'] : '';
+            $meta['category'] = is_scalar($meta['category'] ?? null) ? (string) $meta['category'] : 'tools';
+            $meta['name'] = is_scalar($meta['name'] ?? null) ? (string) $meta['name'] : $key;
+            $meta['icon'] = (is_string($meta['icon'] ?? null) && preg_match('/\A[a-zA-Z0-9_-]+(?:\s+[a-zA-Z0-9_-]+)*\z/', $meta['icon']) === 1)
+                ? $meta['icon']
+                : 'icon-puzzle-piece';
+            $meta['github'] = $this->safeHttpUrl($meta['github'] ?? '');
+            if (isset($meta['author']) && is_array($meta['author'])) {
+                $meta['author']['name'] = is_scalar($meta['author']['name'] ?? null) ? (string) $meta['author']['name'] : '';
+                $meta['author']['url'] = $this->safeHttpUrl($meta['author']['url'] ?? '');
+                $email = is_scalar($meta['author']['email'] ?? null) ? (string) $meta['author']['email'] : '';
+                $meta['author']['email'] = filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : '';
+            }
+
             $items[$key] = array_merge($meta, [
                 'key'            => $key,
                 'installed'      => $isInstalled,
-                'version'        => $version,
+                'version'        => (string) $version,
                 'latest_version' => $remoteVersion,
                 'enabled'        => $isEnabled,
                 'compatibility'  => $compatCheck,
                 'has_update'     => $hasUpdate,
                 'install_driver' => $installedViaZip ? 'zip' : ($this->canUseComposer() ? 'composer' : 'zip'),
+                'install_location' => $installLocation,
+                'install_location_label' => $installLocation ? LocalExtensionLoader::locationLabel($installLocation) : null,
+                'install_target_label' => $preferredTarget['label'],
             ]);
         }
 
@@ -205,7 +246,7 @@ class MarketplaceService
         $cacheKey = 'lavero_marketplace_repo_' . md5($repoKey . json_encode($config));
         $cacheTtl = (int) ($config['cache_ttl'] ?? 3600);
 
-        if (!$forceRefresh && Cache::has($cacheKey)) {
+        if (!$forceRefresh) {
             $cached = Cache::get($cacheKey);
             if (is_array($cached)) {
                 return $cached;
@@ -233,15 +274,16 @@ class MarketplaceService
             } elseif ($type === 'remote') {
                 $url = $config['url'] ?? '';
                 if ($url) {
-                    $response = Http::timeout(5)->get($url);
+                    $response = Http::timeout(8)
+                        ->withHeaders(['User-Agent' => 'LaveroAdmin-Marketplace'])
+                        ->get($url);
                     if ($response->successful()) {
-                        $json = $response->json();
-                        $packages = $json['packages'] ?? (is_array($json) ? $json : []);
+                        $packages = $this->normalizePackageList($response->json());
                     }
                 }
             }
         } catch (\Throwable $e) {
-            // Log or ignore network error; will fall back cleanly
+            report($e);
         }
 
         if (!empty($packages)) {
@@ -262,9 +304,8 @@ class MarketplaceService
         if (file_exists($bundledPath)) {
             $content = (string) @file_get_contents($bundledPath);
             $json = json_decode($content, true);
-            if (isset($json['packages']) && is_array($json['packages'])) {
-                return $json['packages'];
-            }
+
+            return $this->normalizePackageList($json);
         }
 
         return [];
@@ -334,8 +375,12 @@ class MarketplaceService
 
     protected function loadVendorManifest(string $packageName): ?array
     {
+        if (!$this->isValidPackageName($packageName)) {
+            return null;
+        }
+
         $path = base_path("vendor/{$packageName}/extension.json");
-        if (!file_exists($path)) {
+        if (!is_file($path)) {
             return null;
         }
 
@@ -353,13 +398,18 @@ class MarketplaceService
      */
     protected function loadManifest(string $key, string $packageName): ?array
     {
-        $candidatePaths = [
-            LocalExtensionLoader::storagePath($key) . '/extension.json',
-            base_path("vendor/{$packageName}/extension.json"),
-            base_path("../../packages/lavero-admin/extensions/{$key}/extension.json"),
-            dirname(__DIR__, 4) . "/extensions/{$key}/extension.json",
-            __DIR__ . "/../../../{$key}/extension.json",
-        ];
+        $candidatePaths = [];
+        foreach (LocalExtensionLoader::installedDirectories($key) as $dir) {
+            $candidatePaths[] = $dir.'/extension.json';
+        }
+        $candidatePaths[] = LocalExtensionLoader::appExtensionsPath($key).'/extension.json';
+        $candidatePaths[] = LocalExtensionLoader::storagePath($key).'/extension.json';
+        if ($this->isValidPackageName($packageName)) {
+            $candidatePaths[] = base_path("vendor/{$packageName}/extension.json");
+        }
+        $candidatePaths[] = base_path("../../packages/lavero-admin/extensions/{$key}/extension.json");
+        $candidatePaths[] = dirname(__DIR__, 4)."/extensions/{$key}/extension.json";
+        $candidatePaths[] = __DIR__."/../../../{$key}/extension.json";
 
         foreach ($candidatePaths as $path) {
             if (file_exists($path)) {
@@ -388,14 +438,26 @@ class MarketplaceService
         $extensions = $this->getExtensionsList();
 
         if (!isset($extensions[$key])) {
-            return ['status' => false, 'message' => "Unknown extension: {$key}", 'output' => ''];
+            return [
+                'status'  => false,
+                'message' => trans('lavero-admin-marketplace::marketplace.unknown_extension', ['key' => $key]),
+                'output'  => '',
+            ];
         }
 
         $meta = $extensions[$key];
-        $packageName = $meta['name'];
+        $packageName = (string) ($meta['name'] ?? '');
         $baseDir = base_path();
         $installedViaZip = LocalExtensionLoader::isLocallyInstalled($key);
         $useComposer = $this->canUseComposer() && !$installedViaZip;
+
+        if ($useComposer && !$this->isValidPackageName($packageName)) {
+            return [
+                'status'  => false,
+                'message' => trans('lavero-admin-marketplace::marketplace.invalid_package'),
+                'output'  => '',
+            ];
+        }
 
         $output = '';
 
@@ -406,73 +468,99 @@ class MarketplaceService
                         return $this->installOrUpdateViaZip($key, $meta, 'install');
                     }
 
-                    $cmd = array_merge($this->findComposerCommand(), ['require', $packageName]);
-                    $res = $this->executeCommand($cmd, $baseDir);
-                    $output .= $res['output'] . PHP_EOL;
+                    $res = $this->executeCommand($this->composerArguments('require', $packageName), $baseDir);
+                    $output .= $res['output'].PHP_EOL;
 
                     if ($res['exit_code'] === 0) {
-                        Artisan::call('migrate', ['--force' => true]);
-                        $output .= PHP_EOL . '--- Artisan migrate ---' . PHP_EOL . Artisan::output();
-                        Artisan::call('admin:import', ['extension' => $key]);
-                        $output .= PHP_EOL . "--- Artisan admin:import {$key} ---" . PHP_EOL . Artisan::output();
-                        return ['status' => true, 'message' => "Extension {$packageName} installed successfully.", 'output' => $output];
+                        $output .= $this->runPostInstallArtisan($key);
+
+                        return [
+                            'status'  => true,
+                            'message' => trans('lavero-admin-marketplace::marketplace.installed_ok', ['name' => $packageName]),
+                            'output'  => $output,
+                        ];
                     }
-                    return ['status' => false, 'message' => "Composer require failed with code {$res['exit_code']}", 'output' => $output];
+
+                    return [
+                        'status'  => false,
+                        'message' => trans('lavero-admin-marketplace::marketplace.composer_require_failed', ['code' => $res['exit_code']]),
+                        'output'  => $output,
+                    ];
 
                 case 'update':
                     if (!$useComposer) {
                         return $this->installOrUpdateViaZip($key, $meta, 'update');
                     }
 
-                    $cmd = array_merge($this->findComposerCommand(), ['update', $packageName]);
-                    $res = $this->executeCommand($cmd, $baseDir);
-                    $output .= $res['output'] . PHP_EOL;
+                    $res = $this->executeCommand($this->composerArguments('update', $packageName), $baseDir);
+                    $output .= $res['output'].PHP_EOL;
 
                     if ($res['exit_code'] === 0) {
-                        Artisan::call('migrate', ['--force' => true]);
-                        $output .= PHP_EOL . '--- Artisan migrate ---' . PHP_EOL . Artisan::output();
-                        Artisan::call('admin:import', ['extension' => $key]);
-                        $output .= PHP_EOL . "--- Artisan admin:import {$key} ---" . PHP_EOL . Artisan::output();
-                        return ['status' => true, 'message' => "Extension {$packageName} updated successfully.", 'output' => $output];
+                        $output .= $this->runPostInstallArtisan($key);
+
+                        return [
+                            'status'  => true,
+                            'message' => trans('lavero-admin-marketplace::marketplace.updated_ok', ['name' => $packageName]),
+                            'output'  => $output,
+                        ];
                     }
-                    return ['status' => false, 'message' => "Composer update failed with code {$res['exit_code']}", 'output' => $output];
+
+                    return [
+                        'status'  => false,
+                        'message' => trans('lavero-admin-marketplace::marketplace.composer_update_failed', ['code' => $res['exit_code']]),
+                        'output'  => $output,
+                    ];
 
                 case 'import':
-                    Artisan::call('migrate', ['--force' => true]);
-                    $output .= '--- Artisan migrate ---' . PHP_EOL . Artisan::output();
-                    Artisan::call('admin:import', ['extension' => $key]);
-                    $output .= PHP_EOL . Artisan::output();
-                    return ['status' => true, 'message' => "Assets & settings imported for {$key}.", 'output' => $output];
+                    $output .= $this->runPostInstallArtisan($key);
+
+                    return [
+                        'status'  => true,
+                        'message' => trans('lavero-admin-marketplace::marketplace.imported_ok', ['name' => $key]),
+                        'output'  => $output,
+                    ];
 
                 case 'remove':
                     if ($installedViaZip) {
-                        $targetDir = LocalExtensionLoader::storagePath($key);
-                        $this->deleteDirectory($targetDir);
-                        return ['status' => true, 'message' => "Extension {$packageName} removed from local storage.", 'output' => "Removed directory: {$targetDir}"];
+                        return $this->removeLocalExtension($key, $packageName);
                     }
 
                     if (!$this->canUseComposer()) {
                         return [
                             'status'  => false,
-                            'message' => 'Composer CLI / proc_open is unavailable on this hosting. Remove the package via composer.json.',
+                            'message' => trans('lavero-admin-marketplace::marketplace.composer_unavailable'),
                             'output'  => '',
                         ];
                     }
 
-                    $cmd = array_merge($this->findComposerCommand(), ['remove', $packageName]);
-                    $res = $this->executeCommand($cmd, $baseDir);
+                    $res = $this->executeCommand($this->composerArguments('remove', $packageName), $baseDir);
                     $output .= $res['output'];
 
                     if ($res['exit_code'] === 0) {
-                        return ['status' => true, 'message' => "Extension {$packageName} removed.", 'output' => $output];
+                        return [
+                            'status'  => true,
+                            'message' => trans('lavero-admin-marketplace::marketplace.removed_ok', ['name' => $packageName]),
+                            'output'  => $output,
+                        ];
                     }
-                    return ['status' => false, 'message' => "Composer remove failed with code {$res['exit_code']}", 'output' => $output];
+
+                    return [
+                        'status'  => false,
+                        'message' => trans('lavero-admin-marketplace::marketplace.composer_remove_failed', ['code' => $res['exit_code']]),
+                        'output'  => $output,
+                    ];
 
                 default:
-                    return ['status' => false, 'message' => "Unknown action: {$action}", 'output' => ''];
+                    return [
+                        'status'  => false,
+                        'message' => trans('lavero-admin-marketplace::marketplace.unknown_action'),
+                        'output'  => '',
+                    ];
             }
         } catch (\Throwable $e) {
-            return ['status' => false, 'message' => $e->getMessage(), 'output' => $e->getTraceAsString()];
+            report($e);
+
+            return ['status' => false, 'message' => $e->getMessage(), 'output' => $e->getMessage()];
         }
     }
 
@@ -484,7 +572,7 @@ class MarketplaceService
         if (!class_exists(\ZipArchive::class)) {
             return [
                 'status'  => false,
-                'message' => 'PHP ZipArchive extension is required for ZIP installation.',
+                'message' => trans('lavero-admin-marketplace::marketplace.zip_required'),
                 'output'  => '',
             ];
         }
@@ -493,147 +581,222 @@ class MarketplaceService
         if (empty($urls)) {
             return [
                 'status'  => false,
-                'message' => "No download URL or GitHub repository found for {$key}.",
+                'message' => trans('lavero-admin-marketplace::marketplace.no_download_url', ['key' => $key]),
                 'output'  => '',
             ];
         }
 
         $tmpZip = tempnam(sys_get_temp_dir(), 'lavero_ext_');
         if ($tmpZip === false) {
-            return ['status' => false, 'message' => 'Failed to create temporary file.', 'output' => ''];
+            return [
+                'status'  => false,
+                'message' => trans('lavero-admin-marketplace::marketplace.temp_file_failed'),
+                'output'  => '',
+            ];
         }
 
         $downloadedFrom = null;
-        $log = "Shared-hosting ZIP mode ({$action})\n";
+        $log = "ZIP mode ({$action})\n";
+        $maxBytes = 80 * 1024 * 1024;
 
         try {
             foreach ($urls as $url) {
-                $log .= "Downloading: {$url}\n";
-                $response = Http::timeout(60)->withOptions(['sink' => $tmpZip])->get($url);
-                if ($response->successful() && filesize($tmpZip) > 0) {
-                    $downloadedFrom = $url;
-                    break;
+                if ($this->safeHttpUrl($url) === '') {
+                    continue;
                 }
+
+                file_put_contents($tmpZip, '');
+                $log .= "Downloading: {$url}\n";
+
+                try {
+                    $response = Http::timeout(120)
+                        ->withHeaders(['User-Agent' => 'LaveroAdmin-Marketplace'])
+                        ->withOptions(['sink' => $tmpZip, 'allow_redirects' => ['max' => 5]])
+                        ->get($url);
+                } catch (\Throwable $e) {
+                    $log .= $e->getMessage()."\n";
+                    continue;
+                }
+
+                $size = is_file($tmpZip) ? (int) filesize($tmpZip) : 0;
+                if (!$response->successful() || $size < 4 || $size > $maxBytes) {
+                    $log .= "Rejected ({$response->status()}, {$size} bytes)\n";
+                    continue;
+                }
+
+                $head = (string) file_get_contents($tmpZip, false, null, 0, 2);
+                if ($head !== 'PK') {
+                    $log .= "Rejected: not a ZIP archive\n";
+                    continue;
+                }
+
+                $downloadedFrom = $url;
+                break;
             }
 
             if ($downloadedFrom === null) {
-                @unlink($tmpZip);
                 return [
                     'status'  => false,
-                    'message' => 'Failed to download extension archive.',
+                    'message' => trans('lavero-admin-marketplace::marketplace.download_failed'),
                     'output'  => $log,
                 ];
             }
 
             $result = $this->installFromZipFile($tmpZip, $key);
-            $result['output'] = $log . ($result['output'] ?? '');
+            $result['output'] = $log.($result['output'] ?? '');
 
             return $result;
         } finally {
-            if (file_exists($tmpZip)) {
+            if (is_file($tmpZip)) {
                 @unlink($tmpZip);
             }
         }
     }
 
     /**
-     * Extract an extension ZIP archive into storage/app/lavero-extensions/{key},
-     * register its autoloader/provider, and run migrations + admin:import.
+     * Extract an extension ZIP into app/Admin/Extensions/{key} when that directory
+     * is writable, otherwise into storage/app/lavero-extensions/{key}.
+     * Registers its autoloader/provider and runs migrations + admin:import.
      */
     public function installFromZipFile(string $zipPath, ?string $expectedKey = null): array
     {
         if (!class_exists(\ZipArchive::class)) {
-            return ['status' => false, 'message' => 'PHP ZipArchive extension is not enabled.', 'output' => ''];
+            return [
+                'status'  => false,
+                'message' => trans('lavero-admin-marketplace::marketplace.zip_required'),
+                'output'  => '',
+            ];
         }
 
         $zip = new \ZipArchive();
-        if ($zip->open($zipPath) !== true) {
-            return ['status' => false, 'message' => 'Could not open ZIP archive.', 'output' => ''];
-        }
-
-        $tmpExtract = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'lavero_ext_extract_' . md5(uniqid('', true));
-        if (!mkdir($tmpExtract, 0755, true) && !is_dir($tmpExtract)) {
-            throw new \RuntimeException(sprintf('Directory "%s" was not created', $tmpExtract));
-        }
+        $zipOpen = false;
+        $tmpExtract = sys_get_temp_dir().DIRECTORY_SEPARATOR.'lavero_ext_extract_'.bin2hex(random_bytes(8));
 
         try {
-            if (!$zip->extractTo($tmpExtract)) {
-                $zip->close();
-                return ['status' => false, 'message' => 'Failed to extract ZIP archive.', 'output' => ''];
-            }
-            $zip->close();
-
-            // Detect single top-level directory (e.g. GitHub Repo-master/)
-            $entries = array_values(array_diff(scandir($tmpExtract) ?: [], ['.', '..']));
-            $sourceDir = $tmpExtract;
-            if (count($entries) === 1 && is_dir($tmpExtract . DIRECTORY_SEPARATOR . $entries[0])) {
-                $sourceDir = $tmpExtract . DIRECTORY_SEPARATOR . $entries[0];
-            }
-
-            $manifest = [];
-            if (file_exists($sourceDir . '/extension.json')) {
-                $manifest = json_decode((string) @file_get_contents($sourceDir . '/extension.json'), true) ?: [];
-            }
-
-            $composer = [];
-            if (file_exists($sourceDir . '/composer.json')) {
-                $composer = json_decode((string) @file_get_contents($sourceDir . '/composer.json'), true) ?: [];
-            }
-
-            $key = $expectedKey
-                ?: ($manifest['key'] ?? null)
-                ?: Str::afterLast(Str::afterLast((string) ($composer['name'] ?? ''), '/'), 'lavero-admin-');
-
-            $key = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $key);
-            if ($key === '') {
+            if ($zip->open($zipPath) !== true) {
                 return [
                     'status'  => false,
-                    'message' => 'Invalid extension archive: missing extension.json or composer.json.',
+                    'message' => trans('lavero-admin-marketplace::marketplace.open_zip_failed'),
+                    'output'  => '',
+                ];
+            }
+            $zipOpen = true;
+
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = (string) $zip->getNameIndex($i);
+                if (!LocalExtensionLoader::isSafeZipEntry($name)) {
+                    return [
+                        'status'  => false,
+                        'message' => trans('lavero-admin-marketplace::marketplace.archive_unsafe'),
+                        'output'  => $name,
+                    ];
+                }
+            }
+
+            if (!mkdir($tmpExtract, 0755, true) && !is_dir($tmpExtract)) {
+                throw new \RuntimeException(sprintf('Directory "%s" was not created', $tmpExtract));
+            }
+
+            if (!$zip->extractTo($tmpExtract)) {
+                return [
+                    'status'  => false,
+                    'message' => trans('lavero-admin-marketplace::marketplace.extract_failed'),
                     'output'  => '',
                 ];
             }
 
-            $baseStorage = LocalExtensionLoader::storagePath();
-            if (!is_dir($baseStorage) && !mkdir($baseStorage, 0755, true) && !is_dir($baseStorage)) {
-                throw new \RuntimeException(sprintf('Directory "%s" was not created', $baseStorage));
+            $zip->close();
+            $zipOpen = false;
+
+            $this->assertNoSymlinks($tmpExtract);
+            $sourceDir = $this->detectArchiveRoot($tmpExtract);
+
+            $manifest = [];
+            if (is_file($sourceDir.'/extension.json')) {
+                $decoded = json_decode((string) file_get_contents($sourceDir.'/extension.json'), true);
+                $manifest = is_array($decoded) ? $decoded : [];
             }
 
-            $targetDir = LocalExtensionLoader::storagePath($key);
-            if (is_dir($targetDir)) {
-                $this->deleteDirectory($targetDir);
+            $composer = [];
+            if (is_file($sourceDir.'/composer.json')) {
+                $decoded = json_decode((string) file_get_contents($sourceDir.'/composer.json'), true);
+                $composer = is_array($decoded) ? $decoded : [];
             }
 
-            $this->copyDirectory($sourceDir, $targetDir);
+            $manifestKey = LocalExtensionLoader::sanitizeKey((string) ($manifest['key'] ?? ''));
+            $composerKey = LocalExtensionLoader::sanitizeKey(
+                Str::afterLast(Str::afterLast((string) ($composer['name'] ?? ''), '/'), 'lavero-admin-')
+            );
+            $expected = LocalExtensionLoader::sanitizeKey((string) $expectedKey);
+            $key = $expected ?: $manifestKey ?: $composerKey;
 
-            // Register autoloader and service provider immediately for Artisan commands
-            LocalExtensionLoader::registerExtension(app(), $targetDir);
+            if ($key === null || ($manifest === [] && $composer === [])) {
+                return [
+                    'status'  => false,
+                    'message' => trans('lavero-admin-marketplace::marketplace.invalid_archive'),
+                    'output'  => '',
+                ];
+            }
 
-            $output = "Extracted to: {$targetDir}\n";
+            $output = '';
+            if ($expected !== null && $manifestKey !== null && $expected !== $manifestKey) {
+                $output .= "Manifest key {$manifestKey} differs from catalog key {$expected}. Installed as {$expected}.\n";
+            }
+
+            $plan = LocalExtensionLoader::resolveInstallTarget($key);
+            if ($plan['fallback']) {
+                $output .= trans('lavero-admin-marketplace::marketplace.storage_fallback')."\n";
+            }
+
+            $targetDir = $this->publishExtractedExtension($sourceDir, $plan['dir']);
+            if (!empty($plan['remove_after'])) {
+                try {
+                    $this->deleteDirectory($plan['remove_after']);
+                    $output .= "Removed previous copy: {$plan['remove_after']}\n";
+                } catch (\Throwable $e) {
+                    $output .= "Could not remove previous copy {$plan['remove_after']}: {$e->getMessage()}\n";
+                }
+            }
+
+            $this->invalidateOpcache($targetDir);
 
             try {
-                Artisan::call('migrate', ['--force' => true]);
-                $output .= "\n--- Artisan migrate ---\n" . Artisan::output();
+                LocalExtensionLoader::registerExtension(app(), $targetDir);
             } catch (\Throwable $e) {
-                $output .= "\n--- Artisan migrate warning: {$e->getMessage()} ---\n";
+                $output .= "Autoload warning: {$e->getMessage()}\n";
             }
 
-            try {
-                Artisan::call('admin:import', ['extension' => $key]);
-                $output .= "\n--- Artisan admin:import {$key} ---\n" . Artisan::output();
-            } catch (\Throwable $e) {
-                $output .= "\n--- Artisan admin:import warning: {$e->getMessage()} ---\n";
-            }
+            $output .= "Extracted to: {$targetDir}\n";
+            $output .= $this->runPostInstallArtisan($key);
 
-            $version = $manifest['version'] ?? '';
+            $version = is_scalar($manifest['version'] ?? null) ? trim((string) $manifest['version']) : '';
+            $label = LocalExtensionLoader::locationLabel($plan['location']);
+            $message = $version !== ''
+                ? trans('lavero-admin-marketplace::marketplace.zip_installed_version', [
+                    'key'     => $key,
+                    'version' => $version,
+                    'path'    => $label,
+                ])
+                : trans('lavero-admin-marketplace::marketplace.zip_installed', [
+                    'key'  => $key,
+                    'path' => $label,
+                ]);
 
             return [
                 'status'  => true,
-                'message' => "Extension [{$key}]" . ($version ? " (v{$version})" : '') . ' installed/updated successfully.',
+                'message' => $message,
                 'output'  => $output,
                 'key'     => $key,
             ];
         } finally {
-            $this->deleteDirectory($tmpExtract);
+            if ($zipOpen) {
+                $zip->close();
+            }
+            try {
+                $this->deleteDirectory($tmpExtract);
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
     }
 
@@ -647,12 +810,17 @@ class MarketplaceService
         }
 
         if (!empty($meta['github']) && is_string($meta['github'])) {
-            $github = rtrim($meta['github'], '/');
-            $urls[] = "{$github}/archive/refs/heads/master.zip";
-            $urls[] = "{$github}/archive/refs/heads/main.zip";
+            $github = rtrim($this->safeHttpUrl($meta['github']), '/');
+            if ($github !== '') {
+                $urls[] = "{$github}/archive/refs/heads/master.zip";
+                $urls[] = "{$github}/archive/refs/heads/main.zip";
+            }
         }
 
-        return array_values(array_unique($urls));
+        return array_values(array_unique(array_filter(
+            $urls,
+            fn ($url) => $this->safeHttpUrl($url) !== ''
+        )));
     }
 
     protected function canUseComposer(): bool
@@ -684,20 +852,31 @@ class MarketplaceService
 
     protected function copyDirectory(string $src, string $dst): void
     {
+        if (is_link($src) || is_link($dst)) {
+            throw new \RuntimeException('Refusing to copy a symbolic link.');
+        }
+
         if (!mkdir($dst, 0755, true) && !is_dir($dst)) {
             throw new \RuntimeException(sprintf('Directory "%s" was not created', $dst));
         }
+
         $items = scandir($src) ?: [];
         foreach ($items as $item) {
-            if ($item === '.' || $item === '..') {
+            if ($item === '.' || $item === '..' || $item === '__MACOSX' || $item === '.DS_Store') {
                 continue;
             }
-            $s = $src . DIRECTORY_SEPARATOR . $item;
-            $d = $dst . DIRECTORY_SEPARATOR . $item;
+
+            $s = $src.DIRECTORY_SEPARATOR.$item;
+            $d = $dst.DIRECTORY_SEPARATOR.$item;
+            if (is_link($s)) {
+                throw new \RuntimeException('Archive contains symbolic links and was rejected.');
+            }
             if (is_dir($s)) {
                 $this->copyDirectory($s, $d);
-            } else {
-                @copy($s, $d);
+                continue;
+            }
+            if (!copy($s, $d)) {
+                throw new \RuntimeException("Failed to copy {$item}");
             }
         }
     }
@@ -707,19 +886,231 @@ class MarketplaceService
         if (!is_dir($dir)) {
             return;
         }
+
+        if (!LocalExtensionLoader::isDeletablePath($dir)) {
+            throw new \RuntimeException('Refusing to delete a path outside extension directories.');
+        }
+
         $items = scandir($dir) ?: [];
         foreach ($items as $item) {
             if ($item === '.' || $item === '..') {
                 continue;
             }
-            $path = $dir . DIRECTORY_SEPARATOR . $item;
-            if (is_dir($path)) {
+            $path = $dir.DIRECTORY_SEPARATOR.$item;
+            if (is_dir($path) && !is_link($path)) {
                 $this->deleteDirectory($path);
             } else {
                 @unlink($path);
             }
         }
         @rmdir($dir);
+    }
+
+    protected function publishExtractedExtension(string $sourceDir, string $targetDir): string
+    {
+        $parent = dirname($targetDir);
+        $suffix = bin2hex(random_bytes(4));
+        $staging = $parent.DIRECTORY_SEPARATOR.basename($targetDir).'.new.'.$suffix;
+        $backup = $parent.DIRECTORY_SEPARATOR.basename($targetDir).'.bak.'.$suffix;
+        $hadTarget = is_dir($targetDir);
+
+        try {
+            $this->copyDirectory($sourceDir, $staging);
+        } catch (\Throwable $e) {
+            try {
+                $this->deleteDirectory($staging);
+            } catch (\Throwable) {
+            }
+            throw $e;
+        }
+
+        if ($hadTarget && !@rename($targetDir, $backup)) {
+            $this->deleteDirectory($staging);
+            throw new \RuntimeException("Could not replace {$targetDir}");
+        }
+
+        if (!@rename($staging, $targetDir)) {
+            if ($hadTarget) {
+                @rename($backup, $targetDir);
+            }
+            $this->deleteDirectory($staging);
+            throw new \RuntimeException("Could not move extension into {$targetDir}");
+        }
+
+        if ($hadTarget && is_dir($backup)) {
+            $this->deleteDirectory($backup);
+        }
+
+        return $targetDir;
+    }
+
+    protected function removeLocalExtension(string $key, string $packageName): array
+    {
+        $dirs = LocalExtensionLoader::installedDirectories($key);
+        if ($dirs === []) {
+            return [
+                'status'  => false,
+                'message' => trans('lavero-admin-marketplace::marketplace.unknown_extension', ['key' => $key]),
+                'output'  => '',
+            ];
+        }
+
+        $lines = [];
+        foreach ($dirs as $dir) {
+            $this->deleteDirectory($dir);
+            $lines[] = "Removed directory: {$dir}";
+        }
+
+        $label = LocalExtensionLoader::locationLabel(
+            LocalExtensionLoader::locationForDirectory($dirs[0])
+        );
+
+        return [
+            'status'  => true,
+            'message' => trans('lavero-admin-marketplace::marketplace.removed_local', [
+                'name' => $packageName !== '' ? $packageName : $key,
+                'path' => $label,
+            ]),
+            'output'  => implode(PHP_EOL, $lines),
+        ];
+    }
+
+    protected function runPostInstallArtisan(string $key): string
+    {
+        $output = '';
+
+        try {
+            Artisan::call('migrate', ['--force' => true]);
+            $output .= "\n--- Artisan migrate ---\n".Artisan::output();
+        } catch (\Throwable $e) {
+            $output .= "\n--- Artisan migrate warning: {$e->getMessage()} ---\n";
+        }
+
+        try {
+            Artisan::call('admin:import', ['extension' => $key]);
+            $output .= "\n--- Artisan admin:import {$key} ---\n".Artisan::output();
+        } catch (\Throwable $e) {
+            $output .= "\n--- Artisan admin:import warning: {$e->getMessage()} ---\n";
+        }
+
+        return $output;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function composerArguments(string $verb, string $packageName): array
+    {
+        return array_merge($this->findComposerCommand(), [
+            $verb,
+            $packageName,
+            '--no-interaction',
+            '--no-ansi',
+            '--no-progress',
+        ]);
+    }
+
+    protected function detectArchiveRoot(string $dir): string
+    {
+        $entries = array_values(array_filter(
+            scandir($dir) ?: [],
+            static fn ($entry) => $entry !== '.' && $entry !== '..' && $entry !== '__MACOSX'
+        ));
+
+        if (count($entries) === 1 && is_dir($dir.DIRECTORY_SEPARATOR.$entries[0]) && !is_link($dir.DIRECTORY_SEPARATOR.$entries[0])) {
+            return $dir.DIRECTORY_SEPARATOR.$entries[0];
+        }
+
+        return $dir;
+    }
+
+    protected function assertNoSymlinks(string $dir): void
+    {
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)
+        );
+
+        foreach ($iterator as $file) {
+            if ($file->isLink()) {
+                throw new \RuntimeException(trans('lavero-admin-marketplace::marketplace.archive_symlink'));
+            }
+        }
+    }
+
+    protected function invalidateOpcache(string $dir): void
+    {
+        if (!function_exists('opcache_invalidate') || !is_dir($dir)) {
+            return;
+        }
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)
+        );
+
+        foreach ($iterator as $file) {
+            if ($file->isFile() && strtolower($file->getExtension()) === 'php') {
+                @opcache_invalidate($file->getPathname(), true);
+            }
+        }
+    }
+
+    protected function extensionKey(array $pkg): ?string
+    {
+        $key = (string) ($pkg['key'] ?? '');
+        if ($key === '') {
+            $name = (string) ($pkg['name'] ?? '');
+            $key = Str::afterLast(Str::afterLast($name, '/'), 'lavero-admin-');
+        }
+
+        return LocalExtensionLoader::sanitizeKey($key);
+    }
+
+    /**
+     * @param mixed $json
+     * @return array<int, array>
+     */
+    protected function normalizePackageList($json): array
+    {
+        if (!is_array($json)) {
+            return [];
+        }
+
+        if (isset($json['packages']) && is_array($json['packages'])) {
+            return array_values(array_filter($json['packages'], 'is_array'));
+        }
+
+        if (isset($json['extensions']) && is_array($json['extensions'])) {
+            return array_values(array_filter($json['extensions'], 'is_array'));
+        }
+
+        if (array_is_list($json)) {
+            return array_values(array_filter($json, 'is_array'));
+        }
+
+        if (isset($json['name']) || isset($json['key'])) {
+            return [$json];
+        }
+
+        return [];
+    }
+
+    protected function isValidPackageName(string $name): bool
+    {
+        return preg_match('/\A[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*\z/', $name) === 1;
+    }
+
+    /**
+     * @param mixed $url
+     */
+    protected function safeHttpUrl($url): string
+    {
+        if (!is_string($url)) {
+            return '';
+        }
+
+        $url = trim($url);
+
+        return preg_match('#\Ahttps?://#i', $url) === 1 ? $url : '';
     }
 
     /**

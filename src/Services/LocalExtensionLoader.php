@@ -8,42 +8,331 @@ class LocalExtensionLoader
 {
     protected static array $registeredDirs = [];
 
+    /**
+     * Preferred install directory: config('admin.extension_dir'), usually app/Admin/Extensions.
+     */
+    public static function appExtensionsPath(?string $key = null): string
+    {
+        $base = '';
+
+        try {
+            $configured = config('admin.extension_dir');
+            if (is_string($configured) && $configured !== '') {
+                $base = $configured;
+            }
+        } catch (\Throwable) {
+            $base = '';
+        }
+
+        if ($base === '') {
+            $base = app_path('Admin/Extensions');
+        }
+
+        return static::joinKey(rtrim($base, '/\\'), $key);
+    }
+
+    /**
+     * Fallback directory used when app/Admin/Extensions cannot be created or written.
+     */
     public static function storagePath(?string $key = null): string
     {
-        $base = storage_path('app/lavero-extensions');
+        return static::joinKey(rtrim(storage_path('app/lavero-extensions'), '/\\'), $key);
+    }
 
-        return $key !== null && $key !== '' ? $base . DIRECTORY_SEPARATOR . $key : $base;
+    /**
+     * @return array<int, string>
+     */
+    public static function managedBases(): array
+    {
+        return array_values(array_unique(array_filter([
+            static::appExtensionsPath(),
+            static::storagePath(),
+        ])));
+    }
+
+    public static function sanitizeKey(string $key): ?string
+    {
+        $key = preg_replace('/[^a-zA-Z0-9_-]/', '', $key) ?? '';
+        if ($key === '' || strlen($key) > 64) {
+            return null;
+        }
+
+        return $key;
+    }
+
+    public static function isSafeZipEntry(string $name): bool
+    {
+        if ($name === '' || str_contains($name, "\0")) {
+            return false;
+        }
+
+        $normalized = str_replace('\\', '/', $name);
+        if (str_starts_with($normalized, '/') || preg_match('#\A[a-zA-Z]:#', $normalized) === 1) {
+            return false;
+        }
+
+        foreach (explode('/', $normalized) as $part) {
+            if ($part === '..') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public static function isExtensionDir(string $dir): bool
+    {
+        return is_dir($dir) && (is_file($dir.'/composer.json') || is_file($dir.'/extension.json'));
     }
 
     public static function isLocallyInstalled(string $key): bool
     {
-        $dir = static::storagePath($key);
+        return static::installedDirectory($key) !== null;
+    }
 
-        return is_dir($dir) && (file_exists($dir . '/composer.json') || file_exists($dir . '/extension.json'));
+    public static function installedDirectory(string $key): ?string
+    {
+        foreach (static::installedDirectories($key) as $dir) {
+            return $dir;
+        }
+
+        return null;
+    }
+
+    /**
+     * App directory first, then the storage fallback. Both can exist during a move.
+     *
+     * @return array<int, string>
+     */
+    public static function installedDirectories(string $key): array
+    {
+        $safe = static::sanitizeKey($key);
+        if ($safe === null) {
+            return [];
+        }
+
+        $dirs = [];
+        foreach ([static::appExtensionsPath($safe), static::storagePath($safe)] as $dir) {
+            if (static::isExtensionDir($dir)) {
+                $dirs[] = $dir;
+            }
+        }
+
+        return $dirs;
     }
 
     public static function getManifest(string $key): ?array
     {
-        $file = static::storagePath($key) . '/extension.json';
-        if (!file_exists($file)) {
+        $dir = static::installedDirectory($key);
+        if ($dir === null) {
             return null;
         }
 
-        $data = json_decode((string)@file_get_contents($file), true);
+        $file = $dir.'/extension.json';
+        if (!is_file($file)) {
+            return null;
+        }
+
+        $data = json_decode((string) file_get_contents($file), true);
 
         return is_array($data) ? $data : null;
     }
 
-    public static function registerAll(Application $app): void
+    /**
+     * Where the next ZIP install should go, without creating directories.
+     *
+     * @return array{location: string, label: string, fallback: bool}
+     */
+    public static function describePreferredTarget(): array
     {
-        $base = static::storagePath();
-        if (!is_dir($base)) {
-            return;
+        if (static::canCreateOrWrite(static::appExtensionsPath())) {
+            return [
+                'location' => 'app',
+                'label'    => static::locationLabel('app'),
+                'fallback' => false,
+            ];
         }
 
-        $dirs = glob($base . '/*', GLOB_ONLYDIR) ?: [];
-        foreach ($dirs as $dir) {
-            static::registerExtension($app, $dir);
+        return [
+            'location' => 'storage',
+            'label'    => static::locationLabel('storage'),
+            'fallback' => true,
+        ];
+    }
+
+    /**
+     * Directory for a new install or update.
+     * Prefers app/Admin/Extensions. Falls back to storage when that tree is not writable.
+     * An existing copy in app/Admin/Extensions that cannot be replaced is an error:
+     * a second copy in storage would stay unused because the app copy is loaded first.
+     *
+     * @return array{dir: string, location: string, fallback: bool, remove_after: ?string}
+     */
+    public static function resolveInstallTarget(string $key): array
+    {
+        $safe = static::sanitizeKey($key);
+        if ($safe === null) {
+            throw new \InvalidArgumentException('Invalid extension key.');
+        }
+
+        $appDir = static::appExtensionsPath($safe);
+        $storageDir = static::storagePath($safe);
+        $appInstalled = static::isExtensionDir($appDir);
+
+        if ($appInstalled && !static::canCreateOrWrite($appDir)) {
+            throw new \RuntimeException("Extension [{$safe}] is installed in {$appDir}, but that directory is not writable.");
+        }
+
+        if (static::canCreateOrWrite(static::appExtensionsPath())) {
+            if (!static::ensureWritableDirectory(static::appExtensionsPath())) {
+                throw new \RuntimeException('Failed to create '.static::appExtensionsPath());
+            }
+
+            return [
+                'dir'          => $appDir,
+                'location'     => 'app',
+                'fallback'     => false,
+                'remove_after' => static::isExtensionDir($storageDir) ? $storageDir : null,
+            ];
+        }
+
+        if (!static::ensureWritableDirectory(static::storagePath())) {
+            throw new \RuntimeException('Neither app/Admin/Extensions nor storage/app/lavero-extensions is writable.');
+        }
+
+        return [
+            'dir'          => $storageDir,
+            'location'     => 'storage',
+            'fallback'     => true,
+            'remove_after' => null,
+        ];
+    }
+
+    public static function locationForDirectory(string $dir): string
+    {
+        $app = static::appExtensionsPath();
+        if ($app !== '' && static::pathInside($dir, $app)) {
+            return 'app';
+        }
+
+        return 'storage';
+    }
+
+    public static function locationLabel(string $location): string
+    {
+        if ($location === 'app') {
+            $path = static::normalize(static::appExtensionsPath());
+            $base = static::normalize(function_exists('base_path') ? base_path() : '');
+            if ($base !== '' && ($path === $base || str_starts_with($path, $base.'/'))) {
+                return ltrim(substr($path, strlen($base)), '/');
+            }
+
+            return 'app/Admin/Extensions';
+        }
+
+        return 'storage/app/lavero-extensions';
+    }
+
+    public static function canCreateOrWrite(string $dir): bool
+    {
+        if ($dir === '' || $dir === dirname($dir)) {
+            return false;
+        }
+
+        if (is_dir($dir)) {
+            return is_writable($dir);
+        }
+
+        $parent = dirname($dir);
+        if (is_dir($parent)) {
+            return is_writable($parent);
+        }
+
+        return static::canCreateOrWrite($parent);
+    }
+
+    public static function ensureWritableDirectory(string $dir): bool
+    {
+        if ($dir === '') {
+            return false;
+        }
+
+        if (is_dir($dir)) {
+            return is_writable($dir);
+        }
+
+        if (!@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            return false;
+        }
+
+        return is_writable($dir);
+    }
+
+    public static function pathInside(string $path, string $base): bool
+    {
+        $path = rtrim(static::normalize($path), '/');
+        $base = rtrim(static::normalize($base), '/');
+        if ($path === '' || $base === '') {
+            return false;
+        }
+
+        return $path === $base || str_starts_with($path, $base.'/');
+    }
+
+    public static function isDeletablePath(string $dir): bool
+    {
+        $real = realpath($dir);
+        if ($real === false) {
+            return false;
+        }
+
+        $temp = realpath(sys_get_temp_dir());
+        if (is_string($temp) && static::pathInside($real, $temp)) {
+            $normalized = static::normalize($real);
+
+            return str_contains($normalized, '/lavero_ext_');
+        }
+
+        foreach (static::managedBases() as $base) {
+            $baseReal = realpath($base);
+            if (!is_string($baseReal)) {
+                continue;
+            }
+            if (static::pathInside($real, $baseReal) && static::normalize($real) !== static::normalize($baseReal)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static function registerAll(Application $app): void
+    {
+        $seen = [];
+
+        foreach (static::managedBases() as $base) {
+            if (!is_dir($base)) {
+                continue;
+            }
+
+            $dirs = glob($base.'/*', GLOB_ONLYDIR) ?: [];
+            foreach ($dirs as $dir) {
+                $name = basename($dir);
+                if (isset($seen[$name]) || preg_match('/\.(new|bak)\.[a-f0-9]+$/', $name) === 1) {
+                    continue;
+                }
+                if (!static::isExtensionDir($dir)) {
+                    continue;
+                }
+
+                $seen[$name] = true;
+
+                try {
+                    static::registerExtension($app, $dir);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
         }
     }
 
@@ -54,37 +343,47 @@ class LocalExtensionLoader
             return;
         }
 
-        $composerFile = $realDir . '/composer.json';
-        if (!file_exists($composerFile)) {
+        $composerFile = $realDir.'/composer.json';
+        if (!is_file($composerFile)) {
             return;
         }
 
-        $composer = json_decode((string)@file_get_contents($composerFile), true);
+        $composer = json_decode((string) file_get_contents($composerFile), true);
         if (!is_array($composer)) {
             return;
         }
 
         static::$registeredDirs[$realDir] = true;
 
-        $psr4 = (array)($composer['autoload']['psr-4'] ?? []);
-        if (!empty($psr4)) {
+        $psr4 = (array) ($composer['autoload']['psr-4'] ?? []);
+        if ($psr4 !== []) {
             spl_autoload_register(static function (string $class) use ($psr4, $realDir): void {
                 foreach ($psr4 as $prefix => $relativePaths) {
-                    if (!str_starts_with($class, $prefix)) {
+                    if (!str_starts_with($class, (string) $prefix)) {
                         continue;
                     }
 
-                    $relativeClass = substr($class, strlen($prefix));
+                    $relativeClass = substr($class, strlen((string) $prefix));
                     foreach ((array) $relativePaths as $relativePath) {
-                        $subPath = trim((string) $relativePath, '/\\');
-                        $file = $realDir
-                            . ($subPath !== '' ? DIRECTORY_SEPARATOR . $subPath : '')
-                            . DIRECTORY_SEPARATOR
-                            . str_replace('\\', DIRECTORY_SEPARATOR, $relativeClass)
-                            . '.php';
+                        $subPath = str_replace('\\', '/', trim((string) $relativePath, '/\\'));
+                        if (str_contains($subPath, '../') || str_starts_with($subPath, '/')) {
+                            continue;
+                        }
 
-                        if (file_exists($file)) {
-                            require_once $file;
+                        $file = $realDir
+                            .($subPath !== '' ? DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $subPath) : '')
+                            .DIRECTORY_SEPARATOR
+                            .str_replace('\\', DIRECTORY_SEPARATOR, $relativeClass)
+                            .'.php';
+
+                        if (!is_file($file)) {
+                            continue;
+                        }
+
+                        $realFile = realpath($file);
+                        if ($realFile !== false && static::pathInside($realFile, $realDir)) {
+                            require_once $realFile;
+
                             return;
                         }
                     }
@@ -92,19 +391,49 @@ class LocalExtensionLoader
             });
         }
 
-        $files = (array)($composer['autoload']['files'] ?? []);
+        $files = (array) ($composer['autoload']['files'] ?? []);
         foreach ($files as $relFile) {
-            $full = $realDir . DIRECTORY_SEPARATOR . ltrim((string)$relFile, '/\\');
-            if (file_exists($full)) {
-                require_once $full;
+            $rel = str_replace('\\', '/', ltrim((string) $relFile, '/\\'));
+            if ($rel === '' || str_contains($rel, '../') || str_starts_with($rel, '/')) {
+                continue;
+            }
+
+            $full = $realDir.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $rel);
+            $realFile = is_file($full) ? realpath($full) : false;
+            if ($realFile !== false && static::pathInside($realFile, $realDir)) {
+                require_once $realFile;
             }
         }
 
-        $providers = (array)($composer['extra']['laravel']['providers'] ?? []);
+        $providers = (array) ($composer['extra']['laravel']['providers'] ?? []);
         foreach ($providers as $provider) {
             if (is_string($provider) && class_exists($provider)) {
                 $app->register($provider);
             }
         }
+    }
+
+    protected static function joinKey(string $base, ?string $key): string
+    {
+        if ($key === null || $key === '') {
+            return $base;
+        }
+
+        $safe = static::sanitizeKey($key);
+        if ($safe === null) {
+            throw new \InvalidArgumentException('Invalid extension key.');
+        }
+
+        return $base.DIRECTORY_SEPARATOR.$safe;
+    }
+
+    protected static function normalize(string $path): string
+    {
+        $path = str_replace('\\', '/', $path);
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $path = strtolower($path);
+        }
+
+        return $path;
     }
 }
