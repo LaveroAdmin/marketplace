@@ -1409,7 +1409,7 @@
             },
             "category": "security",
             "icon": "icon-shield-alt",
-            "version": "1.0.8",
+            "version": "1.0.9",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1421,8 +1421,8 @@
                     {
                         "cmd": "php artisan migrate",
                         "desc": {
-                            "en": "Create WAFU events, blocks, and settings tables",
-                            "ru": "Создание таблиц событий, блокировок и настроек WAFU"
+                            "en": "Create WAFU events, journal, blocks, and settings tables",
+                            "ru": "Создание таблиц событий, журнала, блокировок и настроек WAFU"
                         }
                     },
                     {
@@ -1462,6 +1462,7 @@
                         "Password fields and CSRF tokens are automatically excluded from WAF inspection and redacted as [REDACTED] in event logs.",
                         "JSON bodies, raw bodies, and upload filenames are inspected. Oversized input is blocked instead of truncated.",
                         "Client IP is taken from X-Forwarded-For only when the direct peer is a trusted proxy. CF-Connecting-IP and X-Real-IP are ignored.",
+                        "Remote rules can be enabled in WAF Settings. Update remote rules downloads a signed ruleset immediately and keeps the previous cache if the download fails.",
                         "All WAF settings, IP whitelists, route exclusions, inspection limits, the attacker journal, and module rules are managed from Admin -> WAF Firewall -> WAF Settings and cached until changed."
                     ],
                     "ru": [
@@ -1469,6 +1470,7 @@
                         "Поля паролей и CSRF-токены автоматически исключаются из проверки WAF и маскируются как [REDACTED] в журнале событий.",
                         "Проверяются JSON, сырое тело запроса и имена загружаемых файлов. Слишком большой ввод блокируется, а не обрезается.",
                         "IP клиента берётся из X-Forwarded-For только если прямой сосед — доверенный прокси. CF-Connecting-IP и X-Real-IP игнорируются.",
+                        "Удалённые правила включаются в настройках WAF. Кнопка обновления сразу скачивает подписанный набор и сохраняет прежний кэш, если загрузка не удалась.",
                         "Все настройки WAF, белые списки IP, исключения маршрутов, пределы проверки, журнал атакующего и правила модулей управляются из админки (WAF Фаервол -> Настройки WAF) и кэшируются до изменения."
                     ]
                 }
