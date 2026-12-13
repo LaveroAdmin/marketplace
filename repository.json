@@ -1409,7 +1409,7 @@
             },
             "category": "security",
             "icon": "icon-shield-alt",
-            "version": "1.0.7",
+            "version": "1.0.8",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1447,23 +1447,29 @@
                 "requirements": {
                     "en": [
                         "PHP >= 8.1",
-                        "bespredel/wafu"
+                        "bespredel/wafu",
+                        "ext-mbstring, ext-openssl, ext-curl"
                     ],
                     "ru": [
                         "PHP >= 8.1",
-                        "bespredel/wafu"
+                        "bespredel/wafu",
+                        "ext-mbstring, ext-openssl, ext-curl"
                     ]
                 },
                 "notes": {
                     "en": [
                         "Attach \\LaveroAdmin\\Admin\\Wafu\\Middleware\\WafuFirewallMiddleware (or alias 'wafu.firewall') to your web middleware group in bootstrap/app.php.",
                         "Password fields and CSRF tokens are automatically excluded from WAF inspection and redacted as [REDACTED] in event logs.",
-                        "All WAF settings, IP whitelists, route exclusions, and module rules are managed from Admin -> WAF Firewall -> WAF Settings and cached until changed."
+                        "JSON bodies, raw bodies, and upload filenames are inspected. Oversized input is blocked instead of truncated.",
+                        "Client IP is taken from X-Forwarded-For only when the direct peer is a trusted proxy. CF-Connecting-IP and X-Real-IP are ignored.",
+                        "All WAF settings, IP whitelists, route exclusions, inspection limits, the attacker journal, and module rules are managed from Admin -> WAF Firewall -> WAF Settings and cached until changed."
                     ],
                     "ru": [
                         "Подключите middleware \\LaveroAdmin\\Admin\\Wafu\\Middleware\\WafuFirewallMiddleware (или алиас 'wafu.firewall') в группу 'web' в bootstrap/app.php.",
                         "Поля паролей и CSRF-токены автоматически исключаются из проверки WAF и маскируются как [REDACTED] в журнале событий.",
-                        "Все настройки WAF, белые списки IP, исключения маршрутов и правила модулей управляются из админки (WAF Фаервол -> Настройки WAF) и кэшируются до изменения."
+                        "Проверяются JSON, сырое тело запроса и имена загружаемых файлов. Слишком большой ввод блокируется, а не обрезается.",
+                        "IP клиента берётся из X-Forwarded-For только если прямой сосед — доверенный прокси. CF-Connecting-IP и X-Real-IP игнорируются.",
+                        "Все настройки WAF, белые списки IP, исключения маршрутов, пределы проверки, журнал атакующего и правила модулей управляются из админки (WAF Фаервол -> Настройки WAF) и кэшируются до изменения."
                     ]
                 }
             },
