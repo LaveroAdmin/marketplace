@@ -1335,16 +1335,16 @@
         {
             "name": "laveroadmin/translations",
             "title": {
-                "en": "Translation Manager",
-                "ru": "Менеджер переводов"
+                "en": "Translations & Multilingual Content",
+                "ru": "Переводы и мультиязычность"
             },
             "description": {
-                "en": "Side-by-side localization editor for PHP and JSON lang files with missing keys detection.",
-                "ru": "Двухколоночный редактор файлов локализации PHP и JSON с подсветкой отсутствующих ключей."
+                "en": "Unified localization suite: side-by-side PHP/JSON lang files editor plus multilingual Eloquent models with separate translation tables, migration generator, single-switcher Form Builder UI (completion indicators & copy-from-locale), JOIN-free Grid sorting/filtering, fallback resolver, Content Locales UI, and SEO integration.",
+                "ru": "Единый модуль локализации: двухколоночный редактор файлов PHP и JSON, а также мультиязычные модели Eloquent с отдельными таблицами переводов, генератором миграций, единым переключателем языка в формах (индикаторы заполненности и копирование), сортировкой/фильтрацией в Grid без дубликатов JOIN, fallback, управлением языками и интеграцией с SEO."
             },
             "category": "content",
             "icon": "icon-language",
-            "version": "1.0.2",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1354,10 +1354,24 @@
             "setup": {
                 "commands": [
                     {
+                        "cmd": "php artisan vendor:publish --tag=lavero-admin-translations-config",
+                        "desc": {
+                            "en": "Publish content locales configuration (config/translatable.php)",
+                            "ru": "Публикация конфигурации языков контента (config/translatable.php)"
+                        }
+                    },
+                    {
+                        "cmd": "php artisan migrate",
+                        "desc": {
+                            "en": "Create optional translatable_locales table for managing content languages in Admin",
+                            "ru": "Создание таблицы translatable_locales для управления языками контента в админке"
+                        }
+                    },
+                    {
                         "cmd": "php artisan admin:import translations",
                         "desc": {
-                            "en": "Import admin menu item and permissions",
-                            "ru": "Импорт меню и прав доступа"
+                            "en": "Import Translations menu group (Language Files & Content Locales) and permissions",
+                            "ru": "Импорт меню (Файлы переводов и Языки контента) и прав доступа"
                         }
                     }
                 ],
@@ -1367,31 +1381,36 @@
                 },
                 "requirements": {
                     "en": [
-                        "PHP >= 8.1",
-                        "Write permissions to the project lang/ directory"
+                        "PHP >= 8.0",
+                        "Write permissions to the project lang/ directory (for editing PHP/JSON lang files)"
                     ],
                     "ru": [
-                        "PHP >= 8.1",
-                        "Права на запись в директорию lang/ проекта"
+                        "PHP >= 8.0",
+                        "Права на запись в директорию lang/ проекта (для редактирования файлов переводов PHP/JSON)"
                     ]
                 },
                 "notes": {
                     "en": [
-                        "Translation files are read from lang/{locale}/*.php and lang/{locale}.json.",
-                        "Changes are written directly back to disk upon saving."
+                        "Language files are read from lang/{locale}/*.php and lang/{locale}.json.",
+                        "Content locales are completely independent from app.locale and app.fallback_locale.",
+                        "Add the LaveroAdmin\\Admin\\Translations\\Traits\\Translatable trait and $translatedAttributes to Eloquent models, then run php artisan translatable:make-migrations.",
+                        "In Form Builder, use $form->text('title')->translatable() or $form->translatable(fn ($form) => ...)."
                     ],
                     "ru": [
                         "Файлы переводов читаются из lang/{locale}/*.php и JSON-файлов lang/{locale}.json.",
-                        "При сохранении переводы автоматически синхронизируются на диске."
+                        "Языки контента полностью независимы от app.locale и app.fallback_locale.",
+                        "Подключите трейт LaveroAdmin\\Admin\\Translations\\Traits\\Translatable и укажите $translatedAttributes в моделях Eloquent, затем выполните php artisan translatable:make-migrations.",
+                        "В Form Builder используйте $form->text('title')->translatable() или $form->translatable(fn ($form) => ...)."
                     ]
                 }
             },
             "key": "translations",
             "compatibility": {
-                "php": ">=8.1",
-                "laravel": "^10.0 || ^11.0 || ^12.0 || ^13.0",
+                "php": ">=8.0",
+                "laravel": "^7.0 || ^8.0 || ^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
                 "admin": "^1.0",
                 "extensions": [
+                    "pdo",
                     "json",
                     "mbstring"
                 ]
