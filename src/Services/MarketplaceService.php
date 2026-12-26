@@ -682,13 +682,36 @@ class MarketplaceService
             }
             $zipOpen = true;
 
+            $maxEntries = (int) config('admin.extensions.marketplace.max_zip_entries', 5000);
+            $maxUncompressedBytes = (int) config('admin.extensions.marketplace.max_zip_uncompressed_bytes', 150 * 1024 * 1024);
+
+            if ($zip->numFiles > $maxEntries) {
+                return [
+                    'status'  => false,
+                    'message' => trans('lavero-admin-marketplace::marketplace.archive_too_large'),
+                    'output'  => "Too many archive entries ({$zip->numFiles}).",
+                ];
+            }
+
+            $totalUncompressed = 0;
             for ($i = 0; $i < $zip->numFiles; $i++) {
-                $name = (string) $zip->getNameIndex($i);
+                $stat = $zip->statIndex($i);
+                $name = is_array($stat) ? (string) ($stat['name'] ?? '') : (string) $zip->getNameIndex($i);
                 if (!LocalExtensionLoader::isSafeZipEntry($name)) {
                     return [
                         'status'  => false,
                         'message' => trans('lavero-admin-marketplace::marketplace.archive_unsafe'),
                         'output'  => $name,
+                    ];
+                }
+
+                $entrySize = is_array($stat) ? (int) ($stat['size'] ?? 0) : 0;
+                $totalUncompressed += max(0, $entrySize);
+                if ($totalUncompressed > $maxUncompressedBytes) {
+                    return [
+                        'status'  => false,
+                        'message' => trans('lavero-admin-marketplace::marketplace.archive_too_large'),
+                        'output'  => 'Uncompressed archive size exceeds limit.',
                     ];
                 }
             }
@@ -1109,8 +1132,28 @@ class MarketplaceService
         }
 
         $url = trim($url);
+        if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+            return '';
+        }
 
-        return preg_match('#\Ahttps?://#i', $url) === 1 ? $url : '';
+        $parsed = parse_url($url);
+        $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+        $host = strtolower((string) ($parsed['host'] ?? ''));
+
+        if ($scheme !== 'https' || $host === '') {
+            return '';
+        }
+
+        if ($host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
+            return '';
+        }
+
+        $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return '';
+        }
+
+        return $url;
     }
 
     /**

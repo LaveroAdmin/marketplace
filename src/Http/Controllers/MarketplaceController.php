@@ -65,6 +65,14 @@ class MarketplaceController extends Controller
 
     public function upload(Request $request, MarketplaceService $service): JsonResponse
     {
+        if (!config('admin.extensions.marketplace.allow_zip_upload', true)) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'ZIP uploads are disabled in configuration.',
+                'output'  => '',
+            ], 403);
+        }
+
         if (!$request->hasFile('archive') || !$request->file('archive')->isValid()) {
             return response()->json([
                 'status'  => false,
