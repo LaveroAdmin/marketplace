@@ -1,7 +1,7 @@
 {
     "name": "LaveroAdmin Official Repository",
     "version": "1.0.0",
-    "updated_at": "2026-12-29T06:35:00+00:00",
+    "updated_at": "2026-12-29T09:36:21+00:00",
     "packages": [
         {
             "name": "laveroadmin/activity-log",
@@ -15,7 +15,7 @@
             },
             "category": "security",
             "icon": "icon-history",
-            "version": "1.1.1",
+            "version": "1.2.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -91,7 +91,7 @@
             },
             "category": "tools",
             "icon": "icon-chart-line",
-            "version": "1.4.1",
+            "version": "1.5.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -165,7 +165,7 @@
             },
             "category": "system",
             "icon": "icon-copy",
-            "version": "1.0.2",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -237,7 +237,7 @@
             },
             "category": "system",
             "icon": "icon-bolt",
-            "version": "1.1.2",
+            "version": "1.2.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -357,7 +357,7 @@
             },
             "category": "tools",
             "icon": "icon-toggle-on",
-            "version": "1.1.2",
+            "version": "1.2.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -555,7 +555,7 @@
             },
             "category": "tools",
             "icon": "icon-cogs",
-            "version": "1.0.2",
+            "version": "1.1.1",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -615,7 +615,7 @@
             },
             "category": "system",
             "icon": "icon-database",
-            "version": "1.0.2",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -742,7 +742,7 @@
             },
             "category": "system",
             "icon": "icon-store",
-            "version": "1.0.6",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -806,7 +806,7 @@
             },
             "category": "content",
             "icon": "icon-file",
-            "version": "1.0.3",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -873,7 +873,7 @@
             },
             "category": "content",
             "icon": "icon-bars",
-            "version": "1.1.2",
+            "version": "1.2.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1009,7 +1009,7 @@
             },
             "category": "system",
             "icon": "icon-tasks",
-            "version": "1.0.3",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1087,7 +1087,7 @@
             },
             "category": "system",
             "icon": "icon-bug",
-            "version": "1.0.4",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1156,7 +1156,7 @@
             },
             "category": "tools",
             "icon": "icon-clock",
-            "version": "1.0.2",
+            "version": "1.1.1",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1220,7 +1220,7 @@
             },
             "category": "tools",
             "icon": "icon-search",
-            "version": "1.5.2",
+            "version": "1.6.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1291,7 +1291,7 @@
             },
             "category": "security",
             "icon": "icon-user-shield",
-            "version": "1.0.2",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1418,7 +1418,7 @@
             },
             "category": "content",
             "icon": "icon-language",
-            "version": "1.2.3",
+            "version": "1.3.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1502,7 +1502,7 @@
             },
             "category": "security",
             "icon": "icon-shield-alt",
-            "version": "1.0.10",
+            "version": "1.1.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
