@@ -1,7 +1,7 @@
 {
     "name": "LaveroAdmin Official Repository",
     "version": "1.0.0",
-    "updated_at": "2026-12-26T11:28:07+00:00",
+    "updated_at": "2026-12-29T04:20:00+00:00",
     "packages": [
         {
             "name": "laveroadmin/activity-log",
@@ -76,6 +76,80 @@
                 "admin": "^1.0",
                 "extensions": [
                     "pdo"
+                ]
+            }
+        },
+        {
+            "name": "laveroadmin/analytics",
+            "title": {
+                "en": "Analytics (Yandex & Google)",
+                "ru": "Аналитика (Яндекс и Google)"
+            },
+            "description": {
+                "en": "Full-featured Yandex Metrika and Google Analytics 4 (GA4/GTM) integration: automatic tracking injection, API sync without heavy SDKs, combined & comparative metrics, audience/goals analytics, automated insights, and deep correlation with site Eloquent content.",
+                "ru": "Полноценная интеграция Яндекс.Метрики и Google Analytics 4 (GA4/GTM): авто-вставка счётчиков, синхронизация по API без тяжёлых SDK, объединённые и сравнительные метрики, аналитика аудитории и целей, авто-инсайты и привязка данных к контенту сайта (Eloquent)."
+            },
+            "category": "tools",
+            "icon": "icon-chart-line",
+            "version": "1.0.0",
+            "author": {
+                "name": "Aleksandr Kireev",
+                "email": "hello@bespredel.name",
+                "url": "https://bespredel.name"
+            },
+            "github": "https://github.com/LaveroAdmin/analytics",
+            "setup": {
+                "commands": [
+                    {
+                        "cmd": "php artisan migrate",
+                        "desc": {
+                            "en": "Create analytics database tables (settings, daily/page/dimension metrics, content sources, goals, annotations, sync logs)",
+                            "ru": "Создание таблиц аналитики (настройки, дневные/постраничные/размерные метрики, источники контента, цели, аннотации, журнал синхронизации)"
+                        }
+                    },
+                    {
+                        "cmd": "php artisan admin:import analytics",
+                        "desc": {
+                            "en": "Import Analytics menu items and permissions",
+                            "ru": "Импорт пунктов меню и прав доступа аналитики"
+                        }
+                    }
+                ],
+                "config": {
+                    "file": "config/admin.php",
+                    "code": "'analytics' => [\n    'enable' => true,\n    'auto_middleware' => true,\n],"
+                },
+                "requirements": {
+                    "en": [
+                        "PHP >= 8.1 with ext-openssl (for Google Service Account JWT RS256 signing)"
+                    ],
+                    "ru": [
+                        "PHP >= 8.1 с расширением ext-openssl (для подписи JWT RS256 сервисного аккаунта Google)"
+                    ]
+                },
+                "notes": {
+                    "en": [
+                        "Configure Yandex Metrika (Counter ID + OAuth Token) and Google Analytics 4 (Measurement ID, Property ID + Service Account JSON or OAuth Refresh Token) in Analytics -> Settings & Sync.",
+                        "Place @analyticsScripts in <head> and @analyticsBody after <body>, or enable auto-injection in Analytics -> Settings & Sync.",
+                        "Schedule automatic sync in routes/console.php: Schedule::command('analytics:sync')->hourly();",
+                        "Attach analytics columns, Detail widget, and Form summary panel to any AdminController using the HasAnalyticsColumns trait or Grid/Form/Show macros."
+                    ],
+                    "ru": [
+                        "Укажите учётные данные Яндекс.Метрики (ID счётчика + OAuth-токен) и Google Analytics 4 (Measurement ID, Property ID + JSON сервисного аккаунта или OAuth Refresh Token) в разделе Аналитика -> Настройки и синхронизация.",
+                        "Добавьте @analyticsScripts в <head> и @analyticsBody после <body>, либо включите авто-вставку в разделе Настройки и синхронизация.",
+                        "Для автоматической синхронизации добавьте в routes/console.php: Schedule::command('analytics:sync')->hourly();",
+                        "Подключайте колонки, виджеты просмотра и панель метрик в формах к любому AdminController через трейт HasAnalyticsColumns или макросы Grid/Form/Show."
+                    ]
+                }
+            },
+            "key": "analytics",
+            "compatibility": {
+                "php": ">=8.1",
+                "laravel": "^10.0 || ^11.0 || ^12.0 || ^13.0",
+                "admin": "^1.0",
+                "extensions": [
+                    "pdo",
+                    "openssl"
                 ]
             }
         },
