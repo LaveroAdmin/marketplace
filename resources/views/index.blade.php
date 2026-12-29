@@ -131,7 +131,7 @@
             <div class="card-body d-flex flex-column">
                 <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
                     <div class="d-flex align-items-center flex-grow-1 text-truncate" style="min-width: 150px;">
-                        <div class="market-icon-box bg-light text-primary border me-3 flex-shrink-0">
+                        <div class="market-icon-box text-primary border me-3 flex-shrink-0" style="background: var(--la-surface-subtle);">
                             <i class="{{ $ext['icon'] }}"></i>
                         </div>
                         <div class="text-truncate">
@@ -155,7 +155,7 @@
                                 <i class="icon-check me-1"></i>{{ $ext['version'] ?: trans('lavero-admin-marketplace::marketplace.installed_status') }}
                             </span>
                         @else
-                            <span class="badge bg-light text-secondary border py-1 px-2">
+                            <span class="la-badge la-badge--neutral">
                                 {{ ucfirst((string) ($ext['category'] ?? '')) }}
                             </span>
                         @endif
@@ -173,13 +173,13 @@
                         @endif
 
                         @if(!empty($ext['install_location_label']))
-                            <span class="badge bg-light text-muted border py-1 px-2 text-truncate" style="font-size: 11px; max-width: 180px;" title="{{ $ext['install_location_label'] }}">
+                            <span class="la-badge la-badge--neutral text-truncate" style="font-size: 11px; max-width: 180px;" title="{{ $ext['install_location_label'] }}">
                                 <i class="icon-folder me-1 opacity-50"></i>{{ $ext['install_location_label'] }}
                             </span>
                         @endif
 
                         @if(!empty($ext['repository_name']))
-                            <span class="badge bg-light text-muted border py-1 px-2 text-truncate" style="font-size: 11px; max-width: 180px;" title="{{ $ext['repository_name'] }}">
+                            <span class="la-badge la-badge--neutral text-truncate" style="font-size: 11px; max-width: 180px;" title="{{ $ext['repository_name'] }}">
                                 <i class="icon-folder me-1 opacity-50"></i>{{ $ext['repository_name'] }}
                             </span>
                         @endif
@@ -205,7 +205,7 @@
                     <div class="d-flex align-items-center gap-1 ms-auto ms-sm-0">
                         @if($ext['installed'])
                             @if(!empty($ext['has_update']))
-                                <button type="button" class="btn btn-sm btn-warning btn-update text-dark fw-semibold" data-key="{{ $key }}" data-title="{{ $ext['title'] }}" title="{{ trans('lavero-admin-marketplace::marketplace.update_to', ['version' => $ext['latest_version'] ?? '']) }}">
+                                <button type="button" class="btn btn-sm btn-warning btn-update fw-semibold" data-key="{{ $key }}" data-title="{{ $ext['title'] }}" title="{{ trans('lavero-admin-marketplace::marketplace.update_to', ['version' => $ext['latest_version'] ?? '']) }}">
                                     <i class="icon-arrow-up me-1"></i> {{ trans('lavero-admin-marketplace::marketplace.update_to', ['version' => $ext['latest_version'] ?? '']) }}
                                 </button>
                             @else
@@ -254,7 +254,7 @@
                 </div>
                 <div class="modal-body">
                     <p class="small text-muted mb-2">{{ trans('lavero-admin-marketplace::marketplace.upload_zip_desc') }}</p>
-                    <p class="small mb-3"><code>{{ $installTargetLabel }}</code></p>
+                    <p class="small mb-3"><code class="la-code">{{ $installTargetLabel }}</code></p>
                     <input type="file" name="archive" id="zip-archive-input" class="form-control" accept=".zip" required>
                 </div>
                 <div class="modal-footer">
@@ -287,7 +287,7 @@
                     </div>
                 </div>
                 <!-- Author & Repository Header Card -->
-                <div class="card bg-light border-0 mb-3" id="inst-section-author">
+                <div class="card border mb-3" id="inst-section-author" style="background: var(--la-surface-subtle);">
                     <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div class="d-flex align-items-center">
                             <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center me-2" style="width: 34px; height: 34px;">
