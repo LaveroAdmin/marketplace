@@ -1,7 +1,7 @@
 {
     "name": "LaveroAdmin Official Repository",
     "version": "1.0.0",
-    "updated_at": "2026-12-29T11:03:52Z",
+    "updated_at": "2026-12-29T11:31:49Z",
     "packages": [
         {
             "name": "laveroadmin/activity-log",
@@ -91,7 +91,7 @@
             },
             "category": "tools",
             "icon": "icon-chart-line",
-            "version": "1.5.2",
+            "version": "1.5.3",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -237,7 +237,7 @@
             },
             "category": "system",
             "icon": "icon-bolt",
-            "version": "1.2.1",
+            "version": "1.2.2",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -357,7 +357,7 @@
             },
             "category": "tools",
             "icon": "icon-toggle-on",
-            "version": "1.2.1",
+            "version": "1.2.2",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1009,7 +1009,7 @@
             },
             "category": "system",
             "icon": "icon-tasks",
-            "version": "1.1.1",
+            "version": "1.1.2",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1220,7 +1220,7 @@
             },
             "category": "tools",
             "icon": "icon-search",
-            "version": "1.6.1",
+            "version": "1.6.2",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
