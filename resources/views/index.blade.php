@@ -1,153 +1,118 @@
 <style>
     .market-card {
-        border-radius: 8px;
+        border-radius: var(--la-radius-lg, 10px);
         transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
     }
     .market-card:hover {
         transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        box-shadow: var(--la-shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08));
     }
     .market-icon-box {
-        width: 52px;
-        height: 52px;
-        border-radius: 8px;
+        width: 44px;
+        height: 44px;
+        border-radius: var(--la-radius-md, 8px);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 24px;
-    }
-    .console-terminal {
-        background-color: #1e1e1e;
-        color: #d4d4d4;
-        font-family: Consolas, "Courier New", monospace;
-        font-size: 13px;
-        border-radius: 6px;
-        padding: 12px;
-        max-height: 400px;
-        overflow-y: auto;
-        white-space: pre-wrap;
+        font-size: 20px;
     }
     .cmd-item-box {
-        background-color: #f8f9fa;
-        border: 1px solid #e9ecef;
-        border-radius: 6px;
+        background-color: var(--la-surface-subtle, #f8fafc);
+        border: 1px solid var(--la-border, #e2e8f0);
+        border-radius: var(--la-radius-sm, 6px);
         padding: 10px 12px;
     }
 </style>
 
 <!-- Top Statistics Row -->
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-3">
     <div class="col-sm-4">
-        <div class="card market-card h-100">
-            <div class="card-body d-flex align-items-center">
-                <div class="market-icon-box bg-primary bg-opacity-10 text-primary me-3">
-                    <i class="icon-store"></i>
-                </div>
-                <div>
-                    <h6 class="card-subtitle text-muted mb-1">{{ trans('lavero-admin-marketplace::marketplace.all') }}</h6>
-                    <h3 class="card-title mb-0 fw-bold">{{ $stats['total'] }}</h3>
-                </div>
+        <div class="la-kpi la-kpi--row market-card">
+            <span class="la-kpi-icon la-kpi-icon--primary">
+                <i class="icon-store"></i>
+            </span>
+            <div>
+                <div class="la-kpi__label">{{ trans('lavero-admin-marketplace::marketplace.all') }}</div>
+                <div class="la-kpi__value">{{ $stats['total'] }}</div>
             </div>
         </div>
     </div>
     <div class="col-sm-4">
-        <div class="card market-card h-100">
-            <div class="card-body d-flex align-items-center">
-                <div class="market-icon-box bg-success bg-opacity-10 text-success me-3">
-                    <i class="icon-check"></i>
-                </div>
-                <div>
-                    <h6 class="card-subtitle text-muted mb-1">{{ trans('lavero-admin-marketplace::marketplace.installed') }}</h6>
-                    <h3 class="card-title mb-0 fw-bold text-success">{{ $stats['installed'] }}</h3>
-                </div>
+        <div class="la-kpi la-kpi--row market-card">
+            <span class="la-kpi-icon la-kpi-icon--success">
+                <i class="icon-check"></i>
+            </span>
+            <div>
+                <div class="la-kpi__label">{{ trans('lavero-admin-marketplace::marketplace.installed') }}</div>
+                <div class="la-kpi__value">{{ $stats['installed'] }}</div>
             </div>
         </div>
     </div>
     <div class="col-sm-4">
-        <div class="card market-card h-100">
-            <div class="card-body d-flex align-items-center">
-                <div class="market-icon-box bg-info bg-opacity-10 text-info me-3">
-                    <i class="icon-download"></i>
-                </div>
-                <div>
-                    <h6 class="card-subtitle text-muted mb-1">{{ trans('lavero-admin-marketplace::marketplace.not_installed') }}</h6>
-                    <h3 class="card-title mb-0 fw-bold text-info">{{ $stats['not_installed'] }}</h3>
-                </div>
+        <div class="la-kpi la-kpi--row market-card">
+            <span class="la-kpi-icon la-kpi-icon--info">
+                <i class="icon-download"></i>
+            </span>
+            <div>
+                <div class="la-kpi__label">{{ trans('lavero-admin-marketplace::marketplace.not_installed') }}</div>
+                <div class="la-kpi__value">{{ $stats['not_installed'] }}</div>
             </div>
         </div>
     </div>
 </div>
 
 @if(!empty($installTargetFallback))
-    <div class="alert alert-warning py-2 px-3 small mb-4">
+    <div class="alert alert-warning py-2 px-3 small mb-3">
         <i class="icon-exclamation-triangle me-1"></i>{{ trans('lavero-admin-marketplace::marketplace.storage_fallback') }}
     </div>
 @endif
 
 <!-- Filter Toolbar -->
-<div class="card mb-4">
-    <div class="card-body py-2 px-3 d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2">
-        <ul class="nav nav-pills flex-nowrap overflow-auto py-1" id="marketplace-filter-pills" style="scrollbar-width: none; -webkit-overflow-scrolling: touch;">
-            <li class="nav-item">
-                <button type="button" class="nav-link active py-1 px-3 filter-btn text-nowrap" data-filter="all">
-                    {{ trans('lavero-admin-marketplace::marketplace.all') }}
-                </button>
-            </li>
-            <li class="nav-item">
-                <button type="button" class="nav-link py-1 px-3 filter-btn text-nowrap" data-filter="installed">
-                    {{ trans('lavero-admin-marketplace::marketplace.installed') }}
-                </button>
-            </li>
-            <li class="nav-item">
-                <button type="button" class="nav-link py-1 px-3 filter-btn text-nowrap" data-filter="not_installed">
-                    {{ trans('lavero-admin-marketplace::marketplace.not_installed') }}
-                </button>
-            </li>
-            <li class="nav-item">
-                <button type="button" class="nav-link py-1 px-3 filter-btn text-nowrap" data-filter="updates">
-                    {{ trans('lavero-admin-marketplace::marketplace.updates') }}
-                    @if(($stats['updates'] ?? 0) > 0)
-                        <span class="badge bg-warning text-dark ms-1">{{ $stats['updates'] }}</span>
-                    @endif
-                </button>
-            </li>
-            <li class="nav-item">
-                <button type="button" class="nav-link py-1 px-3 filter-btn text-nowrap" data-filter="tools">
-                    {{ trans('lavero-admin-marketplace::marketplace.tools') }}
-                </button>
-            </li>
-            <li class="nav-item">
-                <button type="button" class="nav-link py-1 px-3 filter-btn text-nowrap" data-filter="system">
-                    {{ trans('lavero-admin-marketplace::marketplace.system') }}
-                </button>
-            </li>
-            <li class="nav-item">
-                <button type="button" class="nav-link py-1 px-3 filter-btn text-nowrap" data-filter="content">
-                    {{ trans('lavero-admin-marketplace::marketplace.content') }}
-                </button>
-            </li>
-            <li class="nav-item">
-                <button type="button" class="nav-link py-1 px-3 filter-btn text-nowrap" data-filter="security">
-                    {{ trans('lavero-admin-marketplace::marketplace.security') }}
-                </button>
-            </li>
-        </ul>
+<div class="la-toolbar">
+    <div class="la-segmented" id="marketplace-filter-pills" role="group">
+        <button type="button" class="la-segmented__item active is-active filter-btn" data-filter="all">
+            {{ trans('lavero-admin-marketplace::marketplace.all') }}
+        </button>
+        <button type="button" class="la-segmented__item filter-btn" data-filter="installed">
+            {{ trans('lavero-admin-marketplace::marketplace.installed') }}
+        </button>
+        <button type="button" class="la-segmented__item filter-btn" data-filter="not_installed">
+            {{ trans('lavero-admin-marketplace::marketplace.not_installed') }}
+        </button>
+        <button type="button" class="la-segmented__item filter-btn" data-filter="updates">
+            {{ trans('lavero-admin-marketplace::marketplace.updates') }}
+            @if(($stats['updates'] ?? 0) > 0)
+                <span class="la-badge la-badge--warning ms-1" style="padding:1px 5px;font-size:0.68rem;">{{ $stats['updates'] }}</span>
+            @endif
+        </button>
+        <button type="button" class="la-segmented__item filter-btn" data-filter="tools">
+            {{ trans('lavero-admin-marketplace::marketplace.tools') }}
+        </button>
+        <button type="button" class="la-segmented__item filter-btn" data-filter="system">
+            {{ trans('lavero-admin-marketplace::marketplace.system') }}
+        </button>
+        <button type="button" class="la-segmented__item filter-btn" data-filter="content">
+            {{ trans('lavero-admin-marketplace::marketplace.content') }}
+        </button>
+        <button type="button" class="la-segmented__item filter-btn" data-filter="security">
+            {{ trans('lavero-admin-marketplace::marketplace.security') }}
+        </button>
+    </div>
 
-        <div class="d-flex align-items-center gap-2 flex-wrap flex-sm-nowrap">
-            <button type="button" class="btn btn-sm btn-outline-success text-nowrap" data-bs-toggle="modal" data-bs-target="#modal-upload-zip" title="{{ trans('lavero-admin-marketplace::marketplace.upload_zip_title') }}">
-                <i class="icon-upload me-1"></i> <span class="d-none d-lg-inline">{{ trans('lavero-admin-marketplace::marketplace.upload_zip') }}</span>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" id="btn-refresh-repos" title="{{ trans('lavero-admin-marketplace::marketplace.refresh_repos') }}">
-                <i class="icon-sync-alt me-1"></i> <span class="d-none d-lg-inline">{{ trans('lavero-admin-marketplace::marketplace.refresh_repos') }}</span>
-            </button>
-            <div class="input-group input-group-sm flex-grow-1" style="min-width: 130px; max-width: 260px;">
-                <input type="text" id="marketplace-search" class="form-control" placeholder="{{ trans('lavero-admin-marketplace::marketplace.search') }}">
-                <span class="input-group-text"><i class="icon-search"></i></span>
-            </div>
-            <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" onclick="admin.ajax.reload();" title="{{ trans('admin.refresh') }}">
-                <i class="icon-sync-alt"></i>
-            </button>
+    <div class="la-toolbar-group flex-nowrap">
+        <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-bs-toggle="modal" data-bs-target="#modal-upload-zip" title="{{ trans('lavero-admin-marketplace::marketplace.upload_zip_title') }}">
+            <i class="icon-upload me-1"></i> <span class="d-none d-lg-inline">{{ trans('lavero-admin-marketplace::marketplace.upload_zip') }}</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" id="btn-refresh-repos" title="{{ trans('lavero-admin-marketplace::marketplace.refresh_repos') }}">
+            <i class="icon-sync-alt me-1"></i> <span class="d-none d-lg-inline">{{ trans('lavero-admin-marketplace::marketplace.refresh_repos') }}</span>
+        </button>
+        <div class="input-group input-group-sm flex-grow-1" style="min-width: 130px; max-width: 260px;">
+            <input type="text" id="marketplace-search" class="form-control" placeholder="{{ trans('lavero-admin-marketplace::marketplace.search') }}">
+            <span class="input-group-text"><i class="icon-search"></i></span>
         </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" onclick="admin.ajax.reload();" title="{{ trans('admin.refresh') }}">
+            <i class="icon-sync-alt"></i>
+        </button>
     </div>
 </div>
 
@@ -270,9 +235,9 @@
     @endforeach
 </div>
 
-<div id="marketplace-empty" class="text-center text-muted py-5 d-none">
-    <i class="icon-search d-block mb-2" style="font-size: 28px;"></i>
-    {{ trans('lavero-admin-marketplace::marketplace.no_results') }}
+<div id="marketplace-empty" class="la-empty d-none">
+    <div class="la-empty__icon"><i class="icon-search"></i></div>
+    <div class="la-empty__title">{{ trans('lavero-admin-marketplace::marketplace.no_results') }}</div>
 </div>
 
 <!-- Modal: Upload ZIP Extension -->
@@ -294,7 +259,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ trans('lavero-admin-marketplace::marketplace.btn_cancel') }}</button>
-                    <button type="submit" class="btn btn-success text-white">
+                    <button type="submit" class="btn btn-primary">
                         <i class="icon-upload me-1"></i>{{ trans('lavero-admin-marketplace::marketplace.upload_zip_btn') }}
                     </button>
                 </div>
@@ -393,7 +358,7 @@
                         <span class="small font-monospace text-muted" id="inst-config-filename">config/admin.php</span>
                     </div>
                     <div class="position-relative">
-                        <pre class="console-terminal mb-0" id="inst-code-config"></pre>
+                        <pre class="la-console mb-0" id="inst-code-config"></pre>
                         <button type="button" class="btn btn-sm btn-outline-light position-absolute top-0 end-0 m-2 btn-copy-snippet" data-target="inst-code-config">
                             <i class="icon-copy me-1"></i> {{ trans('lavero-admin-marketplace::marketplace.copy') }}
                         </button>
@@ -430,7 +395,7 @@
                     <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
                     <span class="small text-muted" id="terminal-action-status">{{ trans('lavero-admin-marketplace::marketplace.executing_command') }}</span>
                 </div>
-                <pre class="console-terminal mb-0" id="terminal-output-box">{{ trans('lavero-admin-marketplace::marketplace.waiting_output') }}</pre>
+                <pre class="la-console mb-0" id="terminal-output-box">{{ trans('lavero-admin-marketplace::marketplace.waiting_output') }}</pre>
 
                 <!-- Post-install instructions alert -->
                 <div id="terminal-post-install-banner" class="alert alert-info d-flex align-items-center justify-content-between mt-3 mb-0" style="display: none;">
@@ -508,8 +473,8 @@
     let currentFilter = 'all';
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', function () {
-            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active', 'is-active'));
+            this.classList.add('active', 'is-active');
             currentFilter = this.dataset.filter;
             applyFilters();
         });
@@ -866,7 +831,7 @@
                 wrap.innerHTML = `
                     ${(descStr || isAutoDone) ? `<div class="small fw-semibold text-secondary mb-1 d-flex align-items-center">${esc(descStr)}${autoBadge}</div>` : ''}
                     <div class="position-relative">
-                        <pre class="console-terminal mb-0 py-2" id="cmd-pre-${idx}">${esc(cmdStr)}</pre>
+                        <pre class="la-console mb-0 py-2" id="cmd-pre-${idx}">${esc(cmdStr)}</pre>
                         <button type="button" class="btn btn-sm btn-outline-light position-absolute top-0 end-0 m-1 py-0 px-2 btn-copy-inline">
                             <i class="icon-copy me-1"></i> {{ trans('lavero-admin-marketplace::marketplace.copy') }}
                         </button>
