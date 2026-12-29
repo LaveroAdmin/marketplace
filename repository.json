@@ -1,7 +1,7 @@
 {
     "name": "LaveroAdmin Official Repository",
     "version": "1.0.0",
-    "updated_at": "2026-12-29T12:15:45Z",
+    "updated_at": "2026-12-29T12:19:14Z",
     "packages": [
         {
             "name": "laveroadmin/activity-log",
@@ -299,7 +299,7 @@
             },
             "category": "content",
             "icon": "icon-pencil-alt",
-            "version": "1.1.11",
+            "version": "1.1.12",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
