@@ -1,7 +1,7 @@
 {
     "name": "LaveroAdmin Official Repository",
     "version": "1.0.0",
-    "updated_at": "2026-12-31T05:36:00Z",
+    "updated_at": "2026-12-31T06:24:44Z",
     "packages": [
         {
             "name": "laveroadmin/activity-log",
@@ -1497,12 +1497,12 @@
                 "ru": "Фаервол WAFU"
             },
             "description": {
-                "en": "Web application firewall, security center with predictive alerts, rule suggestions, attacker dossiers, IP blacklists, and event logs.",
-                "ru": "Веб-фаервол, центр безопасности с предиктивными предупреждениями, предложениями правил, досье блокировок, черными списками IP и журналом событий."
+                "en": "Web application firewall with security center, posture checks, predictive alerts, rule suggestions, full rule management, attacker dossiers, IP blacklists, and event logs.",
+                "ru": "Веб-фаервол с центром безопасности, проверками защищённости, предиктивными предупреждениями, предложениями правил, управлением правилами, досье блокировок, чёрными списками IP и журналом событий."
             },
             "category": "security",
             "icon": "icon-shield-alt",
-            "version": "1.2.1",
+            "version": "1.3.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1557,7 +1557,7 @@
                         "Client IP is taken from X-Forwarded-For only when the direct peer is a trusted proxy. CF-Connecting-IP and X-Real-IP are ignored.",
                         "Remote rules can be enabled in WAF Settings. Update remote rules downloads a signed ruleset immediately and keeps the previous cache if the download fails.",
                         "All WAF settings, IP whitelists, route exclusions, inspection limits, the attacker journal, and module rules are managed from Admin -> WAF Firewall -> WAF Settings and cached until changed.",
-                        "Security Center (wafu/center) provides posture scoring, attack vector analytics, predictive early warnings, rule suggestions with dry-run previews, a visual rule builder, and the php artisan wafu:analyze command."
+                        "Security Center (wafu/center) provides posture checks, attack vector analytics, predictive early warnings, rule suggestions with status transitions and dry-run previews, visual rule builder with live PCRE preview, full rule management for all modules including custom patterns/prefixes and remote rules, and the php artisan wafu:analyze command."
                     ],
                     "ru": [
                         "Подключите middleware \\LaveroAdmin\\Admin\\Wafu\\Middleware\\WafuFirewallMiddleware (или алиас 'wafu.firewall') в группу 'web' в bootstrap/app.php.",
@@ -1566,7 +1566,7 @@
                         "IP клиента берётся из X-Forwarded-For только если прямой сосед — доверенный прокси. CF-Connecting-IP и X-Real-IP игнорируются.",
                         "Удалённые правила включаются в настройках WAF. Кнопка обновления сразу скачивает подписанный набор и сохраняет прежний кэш, если загрузка не удалась.",
                         "Все настройки WAF, белые списки IP, исключения маршрутов, пределы проверки, журнал атакующего и правила модулей управляются из админки (WAF Фаервол -> Настройки WAF) и кэшируются до изменения.",
-                        "Центр безопасности (wafu/center) включает индекс защищённости, аналитику векторов атак, предиктивные предупреждения, предложения правил с dry-run проверкой, визуальный конструктор правил и команду php artisan wafu:analyze."
+                        "Центр безопасности (wafu/center) включает проверки защищённости, аналитику векторов атак, предиктивные предупреждения, предложения правил со сменой статуса и dry-run проверкой, визуальный конструктор с живым превью PCRE, управление правилами всех модулей включая свои шаблоны/префиксы и удалённые правила, а также команду php artisan wafu:analyze."
                     ]
                 }
             },
