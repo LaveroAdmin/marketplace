@@ -1,7 +1,7 @@
 {
     "name": "LaveroAdmin Official Repository",
     "version": "1.0.0",
-    "updated_at": "2026-12-29T12:36:46Z",
+    "updated_at": "2026-12-31T05:25:00Z",
     "packages": [
         {
             "name": "laveroadmin/activity-log",
@@ -1497,12 +1497,12 @@
                 "ru": "Фаервол WAFU"
             },
             "description": {
-                "en": "Web application firewall, attack filtering rules, IP blacklists, and security event logs.",
-                "ru": "Веб-фаервол, правила фильтрации атак, черные списки IP-адресов и аудит безопасности."
+                "en": "Web application firewall, security center with predictive alerts, rule suggestions, attacker dossiers, IP blacklists, and event logs.",
+                "ru": "Веб-фаервол, центр безопасности с предиктивными предупреждениями, предложениями правил, досье блокировок, черными списками IP и журналом событий."
             },
             "category": "security",
             "icon": "icon-shield-alt",
-            "version": "1.1.1",
+            "version": "1.2.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1514,8 +1514,8 @@
                     {
                         "cmd": "php artisan migrate",
                         "desc": {
-                            "en": "Create WAFU events, journal, blocks, and settings tables",
-                            "ru": "Создание таблиц событий, журнала, блокировок и настроек WAFU"
+                            "en": "Create WAFU events, journal, blocks, settings, and rule suggestions tables",
+                            "ru": "Создание таблиц событий, журнала, блокировок, настроек и предложений правил WAFU"
                         }
                     },
                     {
@@ -1556,7 +1556,8 @@
                         "JSON bodies, raw bodies, and upload filenames are inspected. Oversized input is blocked instead of truncated.",
                         "Client IP is taken from X-Forwarded-For only when the direct peer is a trusted proxy. CF-Connecting-IP and X-Real-IP are ignored.",
                         "Remote rules can be enabled in WAF Settings. Update remote rules downloads a signed ruleset immediately and keeps the previous cache if the download fails.",
-                        "All WAF settings, IP whitelists, route exclusions, inspection limits, the attacker journal, and module rules are managed from Admin -> WAF Firewall -> WAF Settings and cached until changed."
+                        "All WAF settings, IP whitelists, route exclusions, inspection limits, the attacker journal, and module rules are managed from Admin -> WAF Firewall -> WAF Settings and cached until changed.",
+                        "Security Center (wafu/center) provides posture scoring, attack vector analytics, predictive early warnings, rule suggestions with dry-run previews, a visual rule builder, and the php artisan wafu:analyze command."
                     ],
                     "ru": [
                         "Подключите middleware \\LaveroAdmin\\Admin\\Wafu\\Middleware\\WafuFirewallMiddleware (или алиас 'wafu.firewall') в группу 'web' в bootstrap/app.php.",
@@ -1564,7 +1565,8 @@
                         "Проверяются JSON, сырое тело запроса и имена загружаемых файлов. Слишком большой ввод блокируется, а не обрезается.",
                         "IP клиента берётся из X-Forwarded-For только если прямой сосед — доверенный прокси. CF-Connecting-IP и X-Real-IP игнорируются.",
                         "Удалённые правила включаются в настройках WAF. Кнопка обновления сразу скачивает подписанный набор и сохраняет прежний кэш, если загрузка не удалась.",
-                        "Все настройки WAF, белые списки IP, исключения маршрутов, пределы проверки, журнал атакующего и правила модулей управляются из админки (WAF Фаервол -> Настройки WAF) и кэшируются до изменения."
+                        "Все настройки WAF, белые списки IP, исключения маршрутов, пределы проверки, журнал атакующего и правила модулей управляются из админки (WAF Фаервол -> Настройки WAF) и кэшируются до изменения.",
+                        "Центр безопасности (wafu/center) включает индекс защищённости, аналитику векторов атак, предиктивные предупреждения, предложения правил с dry-run проверкой, визуальный конструктор правил и команду php artisan wafu:analyze."
                     ]
                 }
             },
