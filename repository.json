@@ -1,7 +1,7 @@
 {
     "name": "LaveroAdmin Official Repository",
     "version": "1.0.0",
-    "updated_at": "2027-01-01T05:36:00Z",
+    "updated_at": "2027-01-01T05:55:00Z",
     "packages": [
         {
             "name": "laveroadmin/activity-log",
@@ -610,12 +610,12 @@
                 "ru": "Просмотр логов"
             },
             "description": {
-                "en": "Real-time viewer for Laravel log files with level filters, search, and download.",
-                "ru": "Просмотр журналов логов Laravel в реальном времени с фильтрацией по уровням и поиском."
+                "en": "Real-time viewer for Laravel log files with incremental live tail, server-side search, level filters, stack trace highlighting, download, clear, and delete.",
+                "ru": "Просмотр журналов логов Laravel в реальном времени с инкрементальным live tail, серверным поиском, фильтрацией по уровням, подсветкой стектрейсов, скачиванием, очисткой и удалением."
             },
             "category": "system",
-            "icon": "icon-database",
-            "version": "1.1.1",
+            "icon": "icon-exclamation-triangle",
+            "version": "1.2.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
