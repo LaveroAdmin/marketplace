@@ -1,7 +1,7 @@
 {
     "name": "LaveroAdmin Official Repository",
     "version": "1.0.0",
-    "updated_at": "2026-12-31T06:34:11Z",
+    "updated_at": "2027-01-01T05:35:00Z",
     "packages": [
         {
             "name": "laveroadmin/activity-log",
@@ -1502,7 +1502,7 @@
             },
             "category": "security",
             "icon": "icon-shield-alt",
-            "version": "1.3.1",
+            "version": "1.4.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -1557,7 +1557,7 @@
                         "Client IP is taken from X-Forwarded-For only when the direct peer is a trusted proxy. CF-Connecting-IP and X-Real-IP are ignored.",
                         "Remote rules can be enabled in WAF Settings. Update remote rules downloads a signed ruleset immediately and keeps the previous cache if the download fails.",
                         "All WAF settings, IP whitelists, route exclusions, inspection limits, the attacker journal, and module rules are managed from Admin -> WAF Firewall -> WAF Settings and cached until changed.",
-                        "Security Center (wafu/center) provides posture checks, attack vector analytics, predictive early warnings, rule suggestions with status transitions and dry-run previews, visual rule builder with live PCRE preview, full rule management for all modules including custom patterns/prefixes and remote rules, and the php artisan wafu:analyze command."
+                        "Security Center (wafu/center) provides posture checks, attack trends, vector analytics, predictive early warnings (recon-to-exploit, subnet waves, 5-minute bursts), rule suggestions with bulk apply and dry-run previews, visual rule builder with live PCRE preview, full module and built-in signature overrides, remote rules preview, and php artisan wafu:analyze --days=7 --prune-days=90."
                     ],
                     "ru": [
                         "Подключите middleware \\LaveroAdmin\\Admin\\Wafu\\Middleware\\WafuFirewallMiddleware (или алиас 'wafu.firewall') в группу 'web' в bootstrap/app.php.",
@@ -1566,7 +1566,7 @@
                         "IP клиента берётся из X-Forwarded-For только если прямой сосед — доверенный прокси. CF-Connecting-IP и X-Real-IP игнорируются.",
                         "Удалённые правила включаются в настройках WAF. Кнопка обновления сразу скачивает подписанный набор и сохраняет прежний кэш, если загрузка не удалась.",
                         "Все настройки WAF, белые списки IP, исключения маршрутов, пределы проверки, журнал атакующего и правила модулей управляются из админки (WAF Фаервол -> Настройки WAF) и кэшируются до изменения.",
-                        "Центр безопасности (wafu/center) включает проверки защищённости, аналитику векторов атак, предиктивные предупреждения, предложения правил со сменой статуса и dry-run проверкой, визуальный конструктор с живым превью PCRE, управление правилами всех модулей включая свои шаблоны/префиксы и удалённые правила, а также команду php artisan wafu:analyze."
+                        "Центр безопасности (wafu/center) включает проверки защищённости, динамику атак, аналитику векторов, предиктивные предупреждения (цепочки разведка -> эксплойт, волны подсетей, 5-минутные всплески), предложения правил с массовым применением и dry-run проверкой, визуальный конструктор с живым превью PCRE, управление модулями и переопределение встроенных сигнатур, просмотр удалённых правил и команду php artisan wafu:analyze --days=7 --prune-days=90."
                     ]
                 }
             },
