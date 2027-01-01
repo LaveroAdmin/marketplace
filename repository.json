@@ -1,7 +1,7 @@
 {
     "name": "LaveroAdmin Official Repository",
     "version": "1.0.0",
-    "updated_at": "2027-01-01T05:55:00Z",
+    "updated_at": "2027-01-01T06:00:00Z",
     "packages": [
         {
             "name": "laveroadmin/activity-log",
@@ -352,12 +352,12 @@
                 "ru": "Менеджер конфигураций"
             },
             "description": {
-                "en": "Manage dynamic application settings stored in database and cached in runtime.",
-                "ru": "Управление динамическими параметрами конфигурации приложения с сохранением в базе данных."
+                "en": "Visual Form Builder studio, tabbed settings form with live search & validation, 21 field types, presets, JSON import/export, and forever-cached runtime configuration.",
+                "ru": "Визуальная студия конструктора форм, форма настроек с поиском и валидацией, 21 тип полей, пресеты, импорт/экспорт JSON и кэшируемая конфигурация приложения."
             },
             "category": "tools",
             "icon": "icon-toggle-on",
-            "version": "1.2.2",
+            "version": "1.3.0",
             "author": {
                 "name": "Aleksandr Kireev",
                 "email": "hello@bespredel.name",
@@ -396,11 +396,13 @@
                 "notes": {
                     "en": [
                         "To load stored settings into Laravel config at boot, call \\LaveroAdmin\\Admin\\Config\\Config::load() in your AppServiceProvider::boot() method (guarded with Schema::hasTable).",
-                        "Example: if (Schema::hasTable(config('admin.extensions.config.table', 'admin_config'))) { \\LaveroAdmin\\Admin\\Config\\Config::load(); }"
+                        "Example: if (Schema::hasTable(config('admin.extensions.config.table', 'admin_config'))) { \\LaveroAdmin\\Admin\\Config\\Config::load(); }",
+                        "Use php artisan admin:config:clear to flush the forever-cached configuration values from the CLI."
                     ],
                     "ru": [
                         "Для загрузки сохранённых параметров в config() при старте приложения вызовите \\LaveroAdmin\\Admin\\Config\\Config::load() в методе AppServiceProvider::boot() (с проверкой Schema::hasTable).",
-                        "Пример: if (Schema::hasTable(config('admin.extensions.config.table', 'admin_config'))) { \\LaveroAdmin\\Admin\\Config\\Config::load(); }"
+                        "Пример: if (Schema::hasTable(config('admin.extensions.config.table', 'admin_config'))) { \\LaveroAdmin\\Admin\\Config\\Config::load(); }",
+                        "Команда php artisan admin:config:clear сбрасывает постоянный кэш конфигурации из консоли."
                     ]
                 }
             },
