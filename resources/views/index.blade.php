@@ -213,6 +213,11 @@
                                     <i class="icon-download"></i>
                                 </button>
                             @endif
+                            @if(!empty($ext['publishable']))
+                                <button type="button" class="btn btn-sm btn-outline-secondary btn-publish" data-key="{{ $key }}" data-title="{{ $ext['title'] }}" title="{{ trans('lavero-admin-marketplace::marketplace.publish_resources_tooltip') }}">
+                                    <i class="icon-copy"></i>
+                                </button>
+                            @endif
                             <button type="button" class="btn btn-sm btn-outline-info btn-reimport" data-key="{{ $key }}" data-title="{{ $ext['title'] }}" title="{{ trans('lavero-admin-marketplace::marketplace.reimport_tooltip') }}">
                                 <i class="icon-sync-alt me-1"></i> {{ trans('lavero-admin-marketplace::marketplace.reimport') }}
                             </button>
@@ -365,6 +370,14 @@
                     </div>
                 </div>
 
+                <!-- Publishable Resources Section -->
+                <div class="mb-3" id="inst-section-publishable" style="display: none;">
+                    <h6 class="fw-bold mb-2 small text-uppercase text-muted">
+                        <i class="icon-copy me-1 text-primary"></i>{{ trans('lavero-admin-marketplace::marketplace.inst_publishable_resources') }}
+                    </h6>
+                    <div class="d-flex flex-column gap-2" id="inst-publishable-container"></div>
+                </div>
+
                 <!-- Notes Section -->
                 <div class="mb-2" id="inst-section-notes" style="display: none;">
                     <h6 class="fw-bold mb-2 small text-uppercase text-muted">
@@ -376,6 +389,44 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ trans('admin.close') }}</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Publish Resources -->
+<div class="modal fade" id="modal-publish" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="form-publish-resources">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="publish-modal-title">
+                        <i class="icon-copy me-2 text-primary"></i>{{ trans('lavero-admin-marketplace::marketplace.publish_modal_title') }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ trans('admin.close') }}"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted mb-3">{{ trans('lavero-admin-marketplace::marketplace.publish_modal_desc') }}</p>
+                    <input type="hidden" id="publish-extension-key" value="">
+                    <div class="d-flex flex-column gap-2 mb-3" id="publish-groups-container"></div>
+                    <div class="border rounded-2 p-2 px-3" style="background: var(--la-surface-subtle);">
+                        <div class="form-check mb-1">
+                            <input class="form-check-input" type="checkbox" id="publish-force-checkbox">
+                            <label class="form-check-label small fw-semibold" for="publish-force-checkbox">
+                                {{ trans('lavero-admin-marketplace::marketplace.publish_force_label') }}
+                            </label>
+                        </div>
+                        <div class="small text-muted ps-4">
+                            {{ trans('lavero-admin-marketplace::marketplace.publish_force_warning') }}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ trans('lavero-admin-marketplace::marketplace.btn_cancel') }}</button>
+                    <button type="submit" class="btn btn-primary" id="btn-publish-submit">
+                        <i class="icon-copy me-1"></i> {{ trans('lavero-admin-marketplace::marketplace.publish_submit') }}
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -438,6 +489,14 @@
 <script data-exec-on-popstate>
 (function () {
     const runUrl = '{{ route("marketplace-run") }}';
+    const publishUrl = '{{ route("marketplace-publish") }}';
+    const publishTypeLabels = {
+        views: @json(trans('lavero-admin-marketplace::marketplace.publish_type_views')),
+        lang: @json(trans('lavero-admin-marketplace::marketplace.publish_type_lang')),
+        assets: @json(trans('lavero-admin-marketplace::marketplace.publish_type_assets')),
+        config: @json(trans('lavero-admin-marketplace::marketplace.publish_type_config')),
+        migrations: @json(trans('lavero-admin-marketplace::marketplace.publish_type_migrations'))
+    };
     const extensionsRegistry = @json($extensions);
 
     function esc(value) {
@@ -695,6 +754,96 @@
         });
     });
 
+    // Publish Resources Modal
+    const modalPublishEl = document.getElementById('modal-publish');
+    const modalPublish = modalPublishEl ? new bootstrap.Modal(modalPublishEl) : null;
+    const publishModalTitle = document.getElementById('publish-modal-title');
+    const publishExtKeyInput = document.getElementById('publish-extension-key');
+    const publishGroupsContainer = document.getElementById('publish-groups-container');
+    const publishForceCheckbox = document.getElementById('publish-force-checkbox');
+    const formPublishResources = document.getElementById('form-publish-resources');
+
+    document.querySelectorAll('.btn-publish').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const key = this.dataset.key;
+            const title = this.dataset.title || key;
+            const item = extensionsRegistry[key];
+            if (!item || !modalPublish || !publishGroupsContainer) return;
+
+            const groups = Array.isArray(item.publishable) ? item.publishable : [];
+            if (groups.length === 0) return;
+
+            publishExtKeyInput.value = key;
+            publishForceCheckbox.checked = false;
+            publishModalTitle.innerHTML = `<i class="icon-copy me-2 text-primary"></i>${esc(title)}: {{ trans('lavero-admin-marketplace::marketplace.publish_resources') }}`;
+            publishGroupsContainer.innerHTML = '';
+
+            groups.forEach((g, idx) => {
+                const label = publishTypeLabels[g.type] || g.type;
+                const targets = Array.isArray(g.targets) ? g.targets.join(', ') : '';
+                const row = document.createElement('label');
+                row.className = 'cmd-item-box d-flex align-items-start gap-2 mb-0';
+                row.style.cursor = 'pointer';
+                row.setAttribute('for', `publish-type-${idx}`);
+                row.innerHTML = `
+                    <input class="form-check-input mt-1 publish-type-checkbox" type="checkbox" id="publish-type-${idx}" value="${esc(g.type)}" checked>
+                    <div class="flex-grow-1 small">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <span class="fw-semibold">${esc(label)}</span>
+                            <code class="la-code">${esc(g.tag)}</code>
+                        </div>
+                        ${targets ? `<div class="text-muted font-monospace mt-1" style="font-size: 11px;">${esc(targets)}</div>` : ''}
+                    </div>
+                `;
+                publishGroupsContainer.appendChild(row);
+            });
+
+            modalPublish.show();
+        });
+    });
+
+    if (formPublishResources) {
+        formPublishResources.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const key = publishExtKeyInput ? publishExtKeyInput.value : '';
+            const types = Array.from(document.querySelectorAll('.publish-type-checkbox:checked')).map(el => el.value);
+            const force = publishForceCheckbox ? publishForceCheckbox.checked : false;
+
+            if (!key || types.length === 0) {
+                admin.toastr.error(@json(trans('lavero-admin-marketplace::marketplace.publish_nothing_selected')));
+                return;
+            }
+
+            if (modalPublish) modalPublish.hide();
+            if (!modalTerminal) return;
+
+            lastInstalledKey = null;
+            pendingInstructionsKey = null;
+            terminalBox.textContent = `Publishing resources for ${key}...\nPlease wait...\n`;
+            terminalSpinner.style.display = 'flex';
+            terminalStatus.textContent = '{{ trans("lavero-admin-marketplace::marketplace.executing_command") }}';
+            if (terminalBanner) terminalBanner.style.display = 'none';
+            modalTerminal.show();
+
+            admin.ajax.post(publishUrl, { key: key, types: types, force: force ? 1 : 0 }, function (res) {
+                terminalSpinner.style.display = 'none';
+                if (res && res.data) {
+                    terminalBox.textContent = res.data.output || res.data.message || '';
+                    if (res.data.status) {
+                        terminalStatus.textContent = res.data.message || 'OK';
+                        admin.toastr.success(res.data.message);
+                    } else {
+                        terminalStatus.textContent = res.data.message || 'Error';
+                        admin.toastr.error(res.data.message);
+                    }
+                } else {
+                    terminalBox.textContent = 'Server response error.';
+                    admin.toastr.error('Action failed');
+                }
+            });
+        });
+    }
+
     // Remove Button with confirmation
     document.querySelectorAll('.btn-remove').forEach(btn => {
         btn.addEventListener('click', function () {
@@ -865,7 +1014,47 @@
             instSecConfig.style.display = 'none';
         }
 
-        // 5. Notes
+        // 5. Publishable Resources
+        const instSecPublishable = document.getElementById('inst-section-publishable');
+        const instPublishableContainer = document.getElementById('inst-publishable-container');
+        const pubGroups = Array.isArray(item.publishable) ? item.publishable : [];
+        if (instSecPublishable && instPublishableContainer) {
+            if (pubGroups.length > 0) {
+                instPublishableContainer.innerHTML = '';
+                pubGroups.forEach((g, idx) => {
+                    const label = publishTypeLabels[g.type] || g.type;
+                    const cmdStr = `php artisan vendor:publish --tag=${g.tag}`;
+                    const targets = Array.isArray(g.targets) ? g.targets.join(', ') : '';
+                    const wrap = document.createElement('div');
+                    wrap.className = 'cmd-item-box';
+                    wrap.innerHTML = `
+                        <div class="small fw-semibold text-secondary mb-1 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <span>${esc(label)}</span>
+                            ${targets ? `<span class="text-muted font-monospace fw-normal" style="font-size: 11px;">${esc(targets)}</span>` : ''}
+                        </div>
+                        <div class="position-relative">
+                            <pre class="la-console mb-0 py-2" id="pub-cmd-pre-${idx}">${esc(cmdStr)}</pre>
+                            <button type="button" class="btn btn-sm btn-outline-light position-absolute top-0 end-0 m-1 py-0 px-2 btn-copy-pub-inline">
+                                <i class="icon-copy me-1"></i> {{ trans('lavero-admin-marketplace::marketplace.copy') }}
+                            </button>
+                        </div>
+                    `;
+                    const copyBtn = wrap.querySelector('.btn-copy-pub-inline');
+                    if (copyBtn) {
+                        copyBtn.addEventListener('click', function () {
+                            navigator.clipboard.writeText(cmdStr);
+                            admin.toastr.success('{{ trans("lavero-admin-marketplace::marketplace.copied") }}');
+                        });
+                    }
+                    instPublishableContainer.appendChild(wrap);
+                });
+                instSecPublishable.style.display = 'block';
+            } else {
+                instSecPublishable.style.display = 'none';
+            }
+        }
+
+        // 6. Notes
         const rawNotes = setup.notes || [];
         if (rawNotes) {
             if (Array.isArray(rawNotes) && rawNotes.length > 0) {

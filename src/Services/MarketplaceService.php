@@ -215,17 +215,18 @@ class MarketplaceService
             }
 
             $items[$key] = array_merge($meta, [
-                'key'            => $key,
-                'installed'      => $isInstalled,
-                'version'        => (string) $version,
-                'latest_version' => $remoteVersion,
-                'enabled'        => $isEnabled,
-                'compatibility'  => $compatCheck,
-                'has_update'     => $hasUpdate,
-                'install_driver' => $installedViaZip ? 'zip' : ($this->canUseComposer() ? 'composer' : 'zip'),
-                'install_location' => $installLocation,
+                'key'                    => $key,
+                'installed'              => $isInstalled,
+                'version'                => (string) $version,
+                'latest_version'         => $remoteVersion,
+                'enabled'                => $isEnabled,
+                'compatibility'          => $compatCheck,
+                'has_update'             => $hasUpdate,
+                'publishable'            => $isInstalled ? $this->getPublishableGroups($key) : [],
+                'install_driver'         => $installedViaZip ? 'zip' : ($this->canUseComposer() ? 'composer' : 'zip'),
+                'install_location'       => $installLocation,
                 'install_location_label' => $installLocation ? LocalExtensionLoader::locationLabel($installLocation) : null,
-                'install_target_label' => $preferredTarget['label'],
+                'install_target_label'   => $preferredTarget['label'],
             ]);
         }
 
@@ -424,6 +425,123 @@ class MarketplaceService
         }
 
         return null;
+    }
+
+    /**
+     * Discover registered publishable resource groups for an extension.
+     *
+     * @param string $key Extension key.
+     *
+     * @return array<int, array{type: string, tag: string, targets: array<int, string>}>
+     */
+    public function getPublishableGroups(string $key): array
+    {
+        $safe = LocalExtensionLoader::sanitizeKey($key);
+        if ($safe === null || !class_exists(\Illuminate\Support\ServiceProvider::class)) {
+            return [];
+        }
+
+        $availableGroups = \Illuminate\Support\ServiceProvider::publishableGroups();
+        $basePath = rtrim(str_replace('\\', '/', base_path()), '/').'/';
+        $types = ['views', 'lang', 'assets', 'config', 'migrations'];
+        $groups = [];
+
+        foreach ($types as $type) {
+            $tag = "lavero-admin-{$safe}-{$type}";
+            if (!in_array($tag, $availableGroups, true)) {
+                continue;
+            }
+
+            $paths = \Illuminate\Support\ServiceProvider::pathsToPublish(null, $tag);
+            $targets = [];
+            foreach (array_values($paths) as $destination) {
+                $normalized = str_replace('\\', '/', (string) $destination);
+                if (str_starts_with($normalized, $basePath)) {
+                    $normalized = substr($normalized, strlen($basePath));
+                }
+                $targets[] = $normalized;
+            }
+
+            $groups[] = [
+                'type'    => $type,
+                'tag'     => $tag,
+                'targets' => array_values(array_unique($targets)),
+            ];
+        }
+
+        return $groups;
+    }
+
+    /**
+     * Publish selected resource groups for an installed extension.
+     *
+     * @param string             $key   Extension key.
+     * @param array<int, string> $types Requested resource types (`views`, `lang`, `assets`, `config`, `migrations`).
+     * @param bool               $force Overwrite existing published files when true.
+     *
+     * @return array{status: bool, message: string, output: string}
+     */
+    public function publishResources(string $key, array $types, bool $force = false): array
+    {
+        $available = $this->getPublishableGroups($key);
+        $allowedByType = [];
+        foreach ($available as $group) {
+            $allowedByType[$group['type']] = $group;
+        }
+
+        $selected = [];
+        foreach (array_unique($types) as $type) {
+            if (isset($allowedByType[$type])) {
+                $selected[] = $allowedByType[$type];
+            }
+        }
+
+        if ($selected === []) {
+            return [
+                'status'  => false,
+                'message' => trans('lavero-admin-marketplace::marketplace.publish_nothing_selected'),
+                'output'  => '',
+            ];
+        }
+
+        $output = '';
+        $publishedViews = false;
+
+        try {
+            foreach ($selected as $group) {
+                $options = ['--tag' => $group['tag']];
+                if ($force) {
+                    $options['--force'] = true;
+                }
+
+                Artisan::call('vendor:publish', $options);
+                $output .= "--- vendor:publish --tag={$group['tag']}" . ($force ? ' --force' : '') . " ---\n";
+                $output .= trim(Artisan::output()) . "\n\n";
+
+                if ($group['type'] === 'views') {
+                    $publishedViews = true;
+                }
+            }
+
+            if ($publishedViews) {
+                Artisan::call('view:clear');
+                $output .= "--- view:clear ---\n" . trim(Artisan::output()) . "\n";
+            }
+
+            return [
+                'status'  => true,
+                'message' => trans('lavero-admin-marketplace::marketplace.published_ok', ['name' => $key]),
+                'output'  => trim($output),
+            ];
+        } catch (\Throwable $e) {
+            report($e);
+
+            return [
+                'status'  => false,
+                'message' => $e->getMessage(),
+                'output'  => trim($output . "\n" . $e->getMessage()),
+            ];
+        }
     }
 
     /**

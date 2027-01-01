@@ -52,6 +52,47 @@ class MarketplaceController extends Controller
         return response()->json($result);
     }
 
+    /**
+     * Publish selected resource groups for an installed extension.
+     *
+     * @param Request            $request HTTP request.
+     * @param MarketplaceService $service Marketplace service.
+     *
+     * @return JsonResponse
+     */
+    public function publish(Request $request, MarketplaceService $service): JsonResponse
+    {
+        $key = (string) $request->input('key');
+        $rawTypes = $request->input('types', []);
+        $force = $request->boolean('force', false);
+
+        if (!preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $key) || !is_array($rawTypes)) {
+            return response()->json([
+                'status'  => false,
+                'message' => trans('lavero-admin-marketplace::marketplace.publish_nothing_selected'),
+                'output'  => '',
+            ], 422);
+        }
+
+        $allowed = ['views', 'lang', 'assets', 'config', 'migrations'];
+        $types = array_values(array_intersect(
+            $allowed,
+            array_map('strval', array_filter($rawTypes, 'is_scalar'))
+        ));
+
+        if ($types === []) {
+            return response()->json([
+                'status'  => false,
+                'message' => trans('lavero-admin-marketplace::marketplace.publish_nothing_selected'),
+                'output'  => '',
+            ], 422);
+        }
+
+        $result = $service->publishResources($key, $types, $force);
+
+        return response()->json($result, $result['status'] ? 200 : 422);
+    }
+
     public function refresh(MarketplaceService $service): JsonResponse
     {
         $extensions = $service->refreshRepositories();
