@@ -1,7 +1,7 @@
 {
   "name": "LaveroAdmin Official Repository",
   "version": "1.0.0",
-  "updated_at": "2027-01-01T13:07:59Z",
+  "updated_at": "2027-01-02T04:50:27Z",
   "packages": [
     {
       "name": "laveroadmin/activity-log",
@@ -552,12 +552,12 @@
         "ru": "Помощники разработки"
       },
       "description": {
-        "en": "Scaffolding tools, CRUD controller & model generator, and database schema inspector.",
-        "ru": "Инструменты кодогенерации, генератор CRUD-контроллеров, моделей и инспектор таблиц БД."
+        "en": "Scaffolding tools, interactive Artisan command explorer & parameter builder, database terminal, and route inspector.",
+        "ru": "Инструменты кодогенерации, интерактивный терминал и конструктор команд Artisan, терминал БД и инспектор маршрутов."
       },
       "category": "tools",
       "icon": "icon-cogs",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "author": {
         "name": "Aleksandr Kireev",
         "email": "hello@bespredel.name",
